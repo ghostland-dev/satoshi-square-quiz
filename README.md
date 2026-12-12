@@ -1,10 +1,38 @@
- 
-
 ![image](https://github.com/user-attachments/assets/aedcc58a-d1b1-4200-a07c-4e5bd45711c0)
 
-# SATSQUARE APP
-### Description:
-SatSquare is a progressive web application (PWA) that is innovative and inclusive, designed to enhance user engagement. By integrating blockchain technology with interactive games, SatSquare offers a unique experience where users can engage in fun activities while contributing to charitable causes.
+# SatSquare
+
+SatSquare is a progressive web application (PWA) that combines blockchain technology with interactive quiz games. Players take part in interactive games while contributing to charitable causes.
+
+## Highlights
+
+- **Interactive quiz games**: real-time gameplay powered by Socket.IO.
+- **Blockchain and Lightning tooling**: LNURL and secp256k1 libraries, with QR code generation, for Bitcoin Lightning integrations.
+- **Authentication**: user sessions handled with NextAuth.
+- **Data layer**: PostgreSQL with Prisma, plus Redis for fast state.
+- **Installable PWA**: inclusive, engagement-focused interface built with Next.js and React.
+- **Production-ready delivery**: Docker images per environment and CI/CD workflows with Ansible-based deployment.
+- **Quality tooling**: Jest unit tests, Cypress end-to-end tests and Storybook.
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Frontend | Next.js, React, TypeScript, Flowbite, NextUI, Framer Motion |
+| Real time | Socket.IO |
+| Backend and data | Next.js, Prisma, PostgreSQL, Redis |
+| Authentication | NextAuth |
+| Lightning and crypto | lnurl, bech32, secp256k1 |
+| Testing | Jest, Cypress, Storybook |
+| DevOps | Docker, GitHub Actions, Ansible |
+
+## Repository layout
+
+```text
+satsquare/          Application source (Next.js), Dockerfiles, Cypress and Storybook
+.github/workflows/  CI/CD pipelines for dev, test and prod, and Ansible roles
+LICENSE             MIT license
+```
 
 ### Getting Started with SatSquare
 
