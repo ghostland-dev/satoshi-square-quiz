@@ -7,8 +7,8 @@ import Providers from "./providers";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "SATSQUARE App",
-  description: "A quiz square for bitcoin, Lightning, and a game pot.",
+  title: "Sat Square",
+  description: "Live quiz rooms, Lightning rewards, and a solo practice round for bitcoin learning.",
 };
 
 export default function RootLayout({
@@ -29,9 +29,9 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" sizes="16x16." href="/apple-touch-icon.png" />
         <link rel="apple-touch-icon" sizes="512x512" href="/icon-512x512.png" />
-        <meta name="theme-color" content="#000000" />
-        <meta name="description" content="A quiz square for bitcoin, Lightning, and a game pot." />
-        <title>Sat Square App</title>
+        <meta name="theme-color" content="#301BAF" />
+        <meta name="description" content="Live quiz rooms, Lightning rewards, and a solo practice round for bitcoin learning." />
+        <title>Sat Square</title>
       </head>
       <body className={`survey-main ${inter.className}`}>
         <Providers session={pageProps?.session}>

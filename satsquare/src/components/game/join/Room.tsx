@@ -49,7 +49,7 @@ export default function Room() {
         <Link
               href="/" 
               className="outline-none ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-4 py-3 font-semibold text-center rounded-md "
-            > Back to the square </Link>
+            > Back home </Link>
     </Form>
   )
 }

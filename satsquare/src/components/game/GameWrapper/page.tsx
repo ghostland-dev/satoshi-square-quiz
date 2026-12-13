@@ -173,7 +173,7 @@ export default function GameWrapper({ children, textNext, onNext, manager }: Pro
 
       {manager &&   waitingList.length > 0 && (
         <div className="bg-gray-700 bg-opacity-55 text-white rounded-md m-3 px-4 py-2">
-          <h3 className="font-light text-xl my-4">+ Liste des joueurs en attente</h3>
+          <h3 className="font-light text-xl my-4">+ Waiting players</h3>
           <ul>
             {waitingList.map((user: any) => (
               <li className="flex flex-row items-center justify-center my-2 p-3 rounded-md bg-slate-500 bg-opacity-55 text-white" key={user.id}>

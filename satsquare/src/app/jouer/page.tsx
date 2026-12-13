@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import useSound from "use-sound";
 import {
   BADGE_COPY,
   QUESTIONS,
@@ -11,6 +12,13 @@ import {
   settleRound,
   type Profile,
 } from "@/lib/arcade";
+import {
+  SFX_ANSWERS_MUSIC,
+  SFX_ANSWERS_SOUND,
+  SFX_BOUMP_SOUND,
+  SFX_RESULTS_SOUND,
+  SFX_SHOW_SOUND,
+} from "@/lib/sounds";
 
 const KEY = "sq-arcade-v1";
 const ROUND = 12;
@@ -32,6 +40,14 @@ export default function Play() {
   const [correct, setCorrect] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string[]>([]);
+  const [playShow] = useSound(SFX_SHOW_SOUND, { volume: 0.35 });
+  const [playPop] = useSound(SFX_BOUMP_SOUND, { volume: 0.4 });
+  const [playRight] = useSound(SFX_ANSWERS_SOUND, { volume: 0.35 });
+  const [playResults] = useSound(SFX_RESULTS_SOUND, { volume: 0.3 });
+  const [playMusic, { stop: stopMusic }] = useSound(SFX_ANSWERS_MUSIC, {
+    volume: 0.18,
+    loop: true,
+  });
 
   useEffect(() => {
     try {
@@ -42,7 +58,7 @@ export default function Play() {
         setName(next.name || "");
       }
     } catch {
-      /* stockage illisible */
+          /* unread profile */
     }
     setReady(true);
   }, []);
@@ -57,11 +73,30 @@ export default function Play() {
       setPicked("timeout");
       setCombo(0);
       setPhase("tell");
+      playPop();
       return undefined;
     }
     const timer = window.setTimeout(() => setLeft((value) => value - 1), 1000);
     return () => window.clearTimeout(timer);
-  }, [phase, left]);
+  }, [phase, left, playPop]);
+
+  useEffect(() => {
+    if (phase === "ask") {
+      playMusic();
+      playShow();
+      return () => stopMusic();
+    }
+    stopMusic();
+    return undefined;
+  }, [phase, index, playMusic, stopMusic, playShow]);
+
+  useEffect(() => {
+    if (phase === "tell") {
+      if (picked && picked !== "timeout" && picked === QUESTIONS[index]?.answer) playRight();
+      else playPop();
+    }
+    if (phase === "end") playResults();
+  }, [phase, picked, index, playRight, playPop, playResults]);
 
   const question = QUESTIONS[index];
   const rank = useMemo(() => rankOf(profile.xp), [profile.xp]);
@@ -82,6 +117,7 @@ export default function Play() {
   };
 
   const finish = (nextCorrect: number, nextBest: number, gained: number) => {
+    stopMusic();
     const result = settleRound({ ...profile, name: name.trim() || profile.name }, gained, nextCorrect, nextBest);
     setProfile(result.profile);
     setFresh(result.fresh);
@@ -210,7 +246,7 @@ export default function Play() {
             <p className="sq-note">These points stay in the browser. They do not send a Lightning payment.</p>
             <div className="sq-actions">
               <button type="button" className="sq-gold" onClick={() => setPhase("lobby")}>Play again</button>
-              <Link className="sq-ghost" href="/">Back to the square</Link>
+              <Link className="sq-ghost" href="/">Back home</Link>
             </div>
           </div>
         </section>

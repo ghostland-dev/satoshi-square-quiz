@@ -22,17 +22,16 @@ import { Tooltip } from "@nextui-org/tooltip";
 import { signOut } from "next-auth/react";
 
 const links = [
-  { href: "/utilisateurs", icon: <FaUsers />, tooltip: "Utilisateurs" },
+  { href: "/utilisateurs", icon: <FaUsers />, tooltip: "Users" },
   { href: "/roles", icon: <FaShieldAlt />, tooltip: "Roles" },
   { href: "/quizzes", icon: <FaGamepad />, tooltip: "Quizzes" },
-  { href: "/ranking", icon: <FaChartBar />, tooltip: "Classement" },
+  { href: "/ranking", icon: <FaChartBar />, tooltip: "Ranking" },
   { href: "/sponsors", icon: <FaHeart />, tooltip: "Sponsors" },
   { href: "/associations", icon: <FaBuilding />, tooltip: "Associations" },
-  { href: "/reward", icon: <FaDonate />, tooltip: "Récompenses" },
-  { href: "/evenements", icon: <FaCalendarAlt />, tooltip: "Evenements" },
+  { href: "/reward", icon: <FaDonate />, tooltip: "Rewards" },
+  { href: "/evenements", icon: <FaCalendarAlt />, tooltip: "Events" },
   { href: "/profile", icon: <FaUserAlt />, tooltip: "Profile" },
   { href: "https://lightning.ismail-mouyahada.com/", icon: <FaLightbulb />, tooltip: "Lightning" },
-  // { href: "/configurations", icon: <FaCogs />, tooltip: "Configurations" },
 ];
 
 const Sidebar: React.FC = () => {

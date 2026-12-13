@@ -3,8 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Sat Square",
-  description: "A quiz square for bitcoin, Lightning, and a game pot.",
-  icons: { icon: "/favicon.ico" },
+  description: "Live quiz rooms, Lightning rewards, and a solo practice round.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -17,8 +16,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Syne:wght@600;700&display=swap"
           rel="stylesheet"
         />
+        <meta name="theme-color" content="#301BAF" />
       </head>
-      <body>{children}</body>
+      <body className="survey-main">{children}</body>
     </html>
   );
 }

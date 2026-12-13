@@ -2,29 +2,20 @@ import Link from "next/link";
 
 export default function Lightning() {
   return (
-    <main className="square">
-      <header className="sq-bar">
-        <Link className="sq-mark" href="/">Sat Square</Link>
-      </header>
-      <section className="sq-lobby">
-        <div>
-          <p className="sq-kicker">Lightning</p>
-          <h1>The wallet stays off this page.</h1>
-          <p className="sq-lead">
-            The pot on the square is a score. It does not create an invoice and it does not
-            send sats. A seed or a private key never belongs in a quiz.
-          </p>
-          <div className="sq-actions">
-            <Link className="sq-gold" href="/jouer">Play a round</Link>
-            <Link className="sq-ghost" href="/">Back to the square</Link>
-          </div>
-        </div>
-        <aside className="sq-ticket">
-          <p className="sq-kicker">Game pot</p>
-          <p className="sq-rank">0</p>
-          <p className="sq-note">Points live in this browser. They are not a Lightning payment.</p>
-        </aside>
-      </section>
+    <main className="survey-main flex min-h-screen w-full flex-col items-center justify-center gap-6 px-6 py-12 text-white">
+      <h1 className="text-4xl font-bold">Lightning wallet</h1>
+      <p className="max-w-lg text-center text-white/90">
+        Wallet linking, invoices, and Lightning auth need the full Next.js API routes and your Lightning node settings.
+        Never paste a seed into a quiz page.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Link className="rounded-md bg-[#F8D99B] px-5 py-3 font-semibold text-[#6a6b74]" href="/jouer/">
+          Solo practice
+        </Link>
+        <Link className="rounded-md border border-white/40 px-5 py-3 font-semibold text-white" href="/">
+          Back home
+        </Link>
+      </div>
     </main>
   );
 }

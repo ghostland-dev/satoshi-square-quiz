@@ -18,22 +18,18 @@ describe("Home Page", () => {
     await page.waitForSelector("title");
 
     const title = await page.title();
-    expect(title).toBe("Sat Square App");
+    expect(title).toBe("Sat Square");
   });
 
-  it("should offer a solo round", async () => {
+  it("should offer join and account actions", async () => {
     await page.goto("http://localhost:3000");
-    await page.waitForSelector("a[href='/jouer']");
+    await page.waitForSelector("button");
 
-    const label = await page.$eval("a[href='/jouer']", (link) => link.textContent);
-    expect(label).toContain("Play a round");
-  });
-
-  it("should offer a live room", async () => {
-    await page.goto("http://localhost:3000");
-    await page.waitForSelector("a[href='/home']");
-
-    const label = await page.$eval("a[href='/home']", (link) => link.textContent);
-    expect(label).toContain("Join a room");
+    const labels = await page.$$eval("button", (buttons) =>
+      buttons.map((button) => button.textContent?.trim() || "")
+    );
+    expect(labels.some((label) => label.includes("Join a room"))).toBe(true);
+    expect(labels.some((label) => label.includes("Sign in"))).toBe(true);
+    expect(labels.some((label) => label.includes("Session manager"))).toBe(true);
   });
 });

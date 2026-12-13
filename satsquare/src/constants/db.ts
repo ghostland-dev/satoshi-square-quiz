@@ -39,7 +39,7 @@ interface GameState {
 export const GAME_STATES: GameState = {
   status: {
     name: "WAIT",
-    data: { text: "En attente des joueurs" },
+    data: { text: "Waiting for players" },
   },
   question: {
     current: 1,

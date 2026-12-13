@@ -28,7 +28,7 @@ export const ANSWERS_ICONS = [Triangle, Rhombus, Circle, Square];
 export const GAME_STATES = {
   status: {
     name: "WAIT",
-    data: { text: "En attente des joueurs" },
+    data: { text: "Waiting for players" },
   },
   question: {
     current: 1,

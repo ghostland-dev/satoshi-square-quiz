@@ -34,7 +34,7 @@ export default function Dashboard() {
                     <FaGamepad className="text-white scale-[180%]" />
                   </div>
                   <span className="ml-4 font-bold text-[#909db4]">
-                    Créer un quiz
+                    Create a quiz
                   </span>
                 </button>
                 <button
@@ -45,7 +45,7 @@ export default function Dashboard() {
                     <FaCalendarAlt className="text-white scale-[160%]" />
                   </div>
                   <span className="ml-4 font-bold text-[#909db4]">
-                    Créer un événement
+                    Create an event
                   </span>
                 </button>
               </div>
@@ -56,16 +56,16 @@ export default function Dashboard() {
                       <FaCalendarAlt className="text-white scale-[160%]" />
                     </div>
                     <span className="ml-4 font-bold text-[#909db4]">
-                      Rejoindre un événement
+                      Join an event
                     </span>
                   </div>
                   <input
                     type="text"
-                    placeholder="Code PIN de l'événement"
+                    placeholder="Event PIN code"
                     className="w-full px-8 py-3 border-none shadow bg-slate-100 rounded-md outline-none"
                   />
                   <button className="p-2 bg-action font-bold text-[#6C7584] rounded w-full">
-                    Valider
+                    Confirm
                   </button>
                 </div>
               </div>

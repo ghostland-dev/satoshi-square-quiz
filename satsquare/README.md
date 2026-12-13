@@ -1,10 +1,19 @@
 # Sat Square — app
 
-The Next.js code lives here. The overview, the screenshots, and how to run the project are in the [root README](../README.md).
+The Next.js code lives here: player join, host manager, admin dashboard, Lightning, API routes, socket server, and the solo practice round.
 
 ```bash
 npm install
-npm run dev
+npm run all-dev
 ```
 
-The solo round is at `/jouer`. It does not need PostgreSQL. The live room needs the database, an untracked `.env.local`, and `npm run socket`.
+| Route | Role |
+| --- | --- |
+| `/` | Home: join, solo, Lightning, auth, manager, admin |
+| `/home` | Player join |
+| `/manager` | Host session manager |
+| `/dashboard` | Admin dashboard |
+| `/jouer` | Solo practice with sounds |
+| `/lightning` | Lightning wallet |
+
+Live rooms need `npm run socket` and PostgreSQL. Solo practice does not.
