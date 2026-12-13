@@ -43,13 +43,13 @@ export default function Room() {
 
         <Input className="w-full font-bold text-center border-spacing-1 border-1 border-slate-300 focus:text-center " onChange={(e: { target: { value: SetStateAction<string> } }) => setRoomId(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Code de la session" variant="outlined" label="Code de la session" />
-        <Button onClick={() => handleLogin()}  >Rejoindre</Button>
+          placeholder="Room code" variant="outlined" label="Room code" />
+        <Button onClick={() => handleLogin()}  >Join</Button>
    
         <Link
               href="/" 
               className="outline-none ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-4 py-3 font-semibold text-center rounded-md "
-            > Retour à l'accueil </Link>
+            > Back to the square </Link>
     </Form>
   )
 }

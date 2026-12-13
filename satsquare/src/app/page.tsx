@@ -1,109 +1,77 @@
 "use client";
 
-import { Button, Card } from "flowbite-react";
-import { FaGamepad, FaLightbulb } from "react-icons/fa";
-import LogoHeader from "../components/LogoHeader/LogoHeader";
-import { usePlayerContext } from "@/context/player";
-import { useSocketContext } from "@/context/socket";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import toast, { Renderable, Toast, ValueFunction } from "react-hot-toast";
-import Image from "next/image";
+import { blankProfile, rankOf, type Profile } from "@/lib/arcade";
+
+const KEY = "sq-arcade-v1";
 
 export default function Home() {
-  const { player, dispatch } = usePlayerContext();
-  const [roomId, setRoomId] = useState("");
-  const { socket } = useSocketContext();
+  const [profile, setProfile] = useState<Profile>(blankProfile());
 
-  const handleLogin = () => {
-    socket.emit("player:checkRoom", roomId);
-  };
-
-  const handleKeyDown = (event: { key: string }) => {
-    if (event.key === "Enter") {
-      handleLogin();
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (saved?.xp !== undefined) setProfile({ ...blankProfile(), ...saved });
+    } catch {
+      /* first visit */
     }
-  };
+  }, []);
 
-  useEffect(() => {
-    socket.on("game:successRoom", (roomId) => {
-      dispatch({ type: "JOIN", payload: roomId });
-    });
-
-    return () => {
-      socket.off("game:successRoom");
-    };
-  }, [dispatch, socket]);
-
-  useEffect(() => {
-    socket.on(
-      "game:errorMessage",
-      (message: Renderable | ValueFunction<Renderable, Toast>) => {
-        toast.error(message);
-      }
-    );
-
-    return () => {
-      socket.off("game:errorMessage");
-    };
-  }, [socket]);
+  const rank = rankOf(profile.xp);
 
   return (
-    <main className="flex flex-col w-full min-h-screen px-10 pt-10 survey-main justify-evenly item">
-      <div className="flex flex-col items-center justify-center w-full h-full gap-4">
-        <div className="mb-5">
-          <LogoHeader />
-        </div>
-        <div className="flex gap-4 flex-col lg:flex-row md:flex-row sm:flex-col xs:flex-col">
-          {/* Game Form */}
-          <Card className="p-6 bg-opacity-90 bg-white">
-            <div className="flex flex-col items-center justify-center">
-              <div className="p-8 rounded-full bg-main">
-                <FaGamepad className="text-5xl text-white" />
-              </div>
-            </div>
-            <Button
-              onClick={() => window.open("/home", "_blank")}
-              className="outline-none py-3 rounded-md ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-20 font-semibold text-center shadow-sm"
-            >
-              Rejoindre
-            </Button>
+    <main className="square">
+      <header className="sq-bar">
+        <p className="sq-mark">Sat Square</p>
+        <p className="sq-pill">{rank.current.name} · {profile.xp} pts</p>
+      </header>
 
-            <Button
-              onClick={() => window.open("/lightning", "_blank")}
-              className="outline-none py-3 rounded-md ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-20 font-semibold text-center shadow-sm"
-            >
-              Connexion lightning
-            </Button>
-          </Card>
-          {/* Registration Form */}
-          <Card className="p-6 bg-opacity-90">
-            <div className="flex flex-col items-center justify-center">
-              <div className="p-8 rounded-full bg-main">
-                <FaLightbulb className="text-5xl text-white" />
-              </div>
-            </div>
-            <Button
-              onClick={() => (window.location.href = "/auth/signin")}
-              className="outline-none py-3 rounded-md ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-20 font-semibold text-center shadow-sm"
-            >
-              Se connecter
-            </Button>
-            <Button
-              onClick={() => (window.location.href = "/auth/signup")}
-              className="outline-none py-3 rounded-md ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-20 font-semibold text-center shadow-sm"
-            >
-              S'inscrire
-            </Button>
-
-            <Button
-              onClick={() => window.open("/manager", "_blank")}
-              className="outline-none py-3 rounded-md ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-20 font-semibold text-center shadow-sm"
-            >
-              Manager de session
-            </Button>
-          </Card>
+      <section className="sq-hero">
+        <div>
+          <p className="sq-kicker">Quiz · Lightning · game pot</p>
+          <h1>The square where you answer faster than lightning.</h1>
+          <p className="sq-lead">
+            A solo round to learn bitcoin without touching a key.
+            A live room when everyone plays together.
+            Points fill a pot on screen. That pot is not a payment.
+          </p>
+          <div className="sq-actions">
+            <Link className="sq-gold" href="/jouer">Play a round</Link>
+            <Link className="sq-ghost" href="/home">Join a room</Link>
+          </div>
         </div>
-      </div>
+
+        <aside className="sq-ticket">
+          <p className="sq-kicker">Your square</p>
+          <p className="sq-rank">{rank.current.name}</p>
+          <dl>
+            <div><dt>Points</dt><dd>{profile.xp}</dd></div>
+            <div><dt>Pot</dt><dd>{profile.pot}</dd></div>
+            <div><dt>Rounds</dt><dd>{profile.rounds}</dd></div>
+            <div><dt>Streak</dt><dd>{profile.streak} d</dd></div>
+          </dl>
+          <p className="sq-note">
+            {rank.next ? `${rank.remain} pts until ${rank.next.name}.` : "Last rank on the square."}
+          </p>
+        </aside>
+      </section>
+
+      <p className="sq-shapes" aria-hidden="true"><span>▲</span><span>◆</span><span>●</span><span>■</span> Four shapes, one of them right.</p>
+
+      <section className="sq-lanes">
+        {[
+          ["01", "Solo round", "Eight questions, a timer, a combo. Right answers feed the game pot.", "/jouer"],
+          ["02", "Live room", "A code, a name, and the shared game. The room socket is unchanged.", "/home"],
+          ["03", "Lightning", "The wallet stays separate. Never paste a seed into it here.", "/lightning"],
+        ].map(([index, title, copy, href]) => (
+          <Link key={index} href={href} className="sq-lane">
+            <span>{index}</span>
+            <strong>{title}</strong>
+            <em>{copy}</em>
+          </Link>
+        ))}
+      </section>
     </main>
   );
 }

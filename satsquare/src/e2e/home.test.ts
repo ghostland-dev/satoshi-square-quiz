@@ -18,50 +18,22 @@ describe("Home Page", () => {
     await page.waitForSelector("title");
 
     const title = await page.title();
-    expect(title).toBe("SATSQUARE App");
+    expect(title).toBe("Sat Square App");
   });
 
-  it("should have a join button", async () => {
+  it("should offer a solo round", async () => {
     await page.goto("http://localhost:3000");
-    await page.waitForSelector("button");
+    await page.waitForSelector("a[href='/jouer']");
 
-    const buttonText = await page.$eval(
-      "button",
-      (button) => button.textContent
-    );
-    expect(buttonText).toBe("Rejoindre");
+    const label = await page.$eval("a[href='/jouer']", (link) => link.textContent);
+    expect(label).toContain("Play a round");
   });
 
-  it("should have the logo header", async () => {
+  it("should offer a live room", async () => {
     await page.goto("http://localhost:3000");
-    await page.waitForSelector("div.mb-5");
+    await page.waitForSelector("a[href='/home']");
 
-    const logoHeaderExists = await page.$eval("div.mb-5", (div) => !!div);
-    expect(logoHeaderExists).toBe(true);
-  });
-
-  it("should have a room ID input field", async () => {
-    await page.goto("http://localhost:3000");
-    await page.waitForSelector("input[placeholder='Code de la salle']");
-
-    const placeholderText = await page.$eval(
-      "input[placeholder='Code de la salle']",
-      (input) => input.getAttribute("placeholder")
-    );
-    expect(placeholderText).toBe("Code de la salle");
-  });
-
-  it("should be able to type in the room ID input field", async () => {
-    await page.goto("http://localhost:3000");
-    await page.waitForSelector("input[placeholder='Code de la salle']");
-
-    const input = await page.$("input[placeholder='Code de la salle']");
-    await input?.type("123456");
-
-    const inputValue = await page.$eval(
-      "input[placeholder='Code de la salle']",
-      (input) => (input as HTMLInputElement).value
-    );
-    expect(inputValue).toBe("123456");
+    const label = await page.$eval("a[href='/home']", (link) => link.textContent);
+    expect(label).toContain("Join a room");
   });
 });

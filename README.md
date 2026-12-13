@@ -1,112 +1,89 @@
- 
+# Sat Square
 
-![image](https://github.com/user-attachments/assets/aedcc58a-d1b1-4200-a07c-4e5bd45711c0)
+A progressive quiz around bitcoin and Lightning. The solo round plays immediately in the browser. The live room, the account, and the Lightning wallet stay in the Next.js app.
 
-# SATSQUARE APP
-### Description:
-SatSquare is a progressive web application (PWA) that is innovative and inclusive, designed to enhance user engagement. By integrating blockchain technology with interactive games, SatSquare offers a unique experience where users can engage in fun activities while contributing to charitable causes.
+Points fill a pot on screen. That pot is not a payment: no satoshi leaves on its own.
 
-### Getting Started with SatSquare
+The solo round is published at [ghostland-dev.github.io/satoshi-square-quiz](https://ghostland-dev.github.io/satoshi-square-quiz/). The live room and the wallet stay on the full Next.js app, because GitHub Pages cannot run the socket or the database.
 
-This guide explains how to get started with the SatSquare application locally for development, testing environments, and production, with or without Docker.
+## Preview
 
----
+The square, after a round.
 
-## 1. **Prerequisites**
+![The square](docs/screenshots/place.png)
 
-### A. **Required Tools**
-- **Node.js**: Version 16 or higher.
-- **NPM**: Typically comes with Node.js.
-- **Docker**: For container management (optional if you do not want to use Docker).
-- **Git**: For cloning the repository.
+One question, four shapes, twelve seconds.
 
-### B. **Cloning the Repository**
-To begin, clone the SatSquare repository from GitHub using the following commands:
+![Question](docs/screenshots/question.png)
+
+The right answer stays marked, with the reason.
+
+![Answer](docs/screenshots/reponse.png)
+
+The round closes on the score, the combo, the badges, and the game pot.
+
+![Result](docs/screenshots/resultat.png)
+
+## Two ways to play
+
+- **Solo round** (`/jouer`). Eight questions, a timer, a combo. The score and the badges stay in this browser.
+- **Live room** (`/home`). A room code, a display name, and the shared game on the socket that was already there.
+
+The Lightning wallet stays at `/lightning`. Never paste a seed into it.
+
+## Gamification
+
+| Action | Effect |
+| --- | --- |
+| Right answer | Points based on the time left |
+| Combo | Each right answer in a row multiplies the next |
+| Round finished | Points are added to the rank and the game pot |
+
+Ranks run from Curious to Oracle. Badges: First round, Combo of three, Clean sheet, Back again, Pot opened.
+
+## Stack
+
+The app lives in `satsquare/`.
+
+| | |
+| --- | --- |
+| Interface | Next.js 14, React, TypeScript |
+| Style | Tailwind CSS |
+| Realtime | Socket.IO |
+| Data | Prisma, PostgreSQL |
+| Account | NextAuth |
+| App | Progressive web app |
+
+## Run
+
 ```bash
-git clone https://github.com/Ismail-Mouyahada/master-satsquare-app.git
-cd master-satsquare-app
-```
-This repository link points directly to the master branch of your app, ensuring you're working with the latest version.
-
----
-
-## 2. **Local Startup (Development)**
-
-### A. **Setting up Environment Variables**
-
-Create a file named `.env.local` at the root of the project with the following contents:
-```env
-POSTGRES_USER=***REMOVED***
-POSTGRES_PASSWORD=***REMOVED***
-POSTGRES_DB=sat_square_dev_db
-POSTGRES_PORT=5432
-DATABASE_URL="***REMOVED***"
-NEXTAUTH_SECRET="your_dev_secret_key"
-NEXT_PUBLIC_SITE_URL="http://localhost:3000"
-NEXT_PUBLIC_SOCKET_URL="ws://localhost:5157"
+git clone https://github.com/ghostland-dev/satoshi-square-quiz.git
+cd satoshi-square-quiz/satsquare
+npm install
 ```
 
-### B. **Starting without Docker**
+Create a `.env.local` with your database, a NextAuth secret, the site URL, and the socket URL. Do not commit that file.
 
-1. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+```bash
+npx prisma migrate dev
+npm run dev
+```
 
-2. **Set up the database** (ensure PostgreSQL is running):
-   ```bash
-   npx prisma migrate dev
-   ```
+The square opens at `http://localhost:3000`. The solo round does not need the database. The live room also needs `npm run socket`.
 
-3. **Start the application**:
-   ```bash
-   npm run all-dev
-   ```
+| Command | Role |
+| --- | --- |
+| `npm run dev` | Next.js |
+| `npm run socket` | Live room |
+| `npm run all-dev` | Both together |
 
-### C. **Starting with Docker**
+## Limits
 
-1. **Create a `docker-compose.dev.yml` file** (or use the provided one):
-   ```yaml
-   version: '3.8'
-   services:
-     app:
-       build:
-         context: .
-         dockerfile: Dockerfile.dev
-       ports:
-         - "3000:3000"
-         - "5157:5157"
-       env_file:
-         - .env.local
-       volumes:
-         - .:/app
-         - /app/node_modules
-       command: npm run all-dev
-
-     db:
-       image: postgres:13
-       environment:
-         POSTGRES_USER: ***REMOVED***
-         POSTGRES_PASSWORD: ***REMOVED***
-         POSTGRES_DB: sat_square_dev_db
-       ports:
-         - "5432:5432"
-   ```
-
-2. **Start the containers**:
-   ```bash
-   docker-compose -f docker-compose.dev.yml up --build
-   ```
-
-3. **Access the application**: The application will be available at `http://localhost:3000`.
-
----
-
-Continue this process for testing and production environments as needed, updating paths and environment variables according to your project's requirements.
+The solo-round pot is a local score. It does not create a Lightning invoice and it does not send anything to a charity. The live room depends on the socket server and the database.
 
 ## Author
 
-**Ismail.M**, Software Engineer & DevOps
+**Ismail Mouyahada**
 
 - GitHub: [@ghostland-dev](https://github.com/ghostland-dev)
-- Website: [ismail-mouyahada.com](https://www.ismail-mouyahada.com)
+- Site: [ismail-mouyahada.com](https://www.ismail-mouyahada.com)

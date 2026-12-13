@@ -137,8 +137,8 @@ export default function GameWrapper({ children, textNext, onNext, manager }: Pro
           <FaPowerOff className="scale-100" />
         </button>
         <div>
-          <p className="px-3 text-amber-400"> {copied ? 'Copié avec succès' : ''} </p>
-          <p className="font-extrabold text-lg">ID salle: {inviteCode}</p>
+          <p className="px-3 text-amber-400"> {copied ? 'Copied' : ''} </p>
+          <p className="font-extrabold text-lg">Room ID: {inviteCode}</p>
         </div>
 
         <button

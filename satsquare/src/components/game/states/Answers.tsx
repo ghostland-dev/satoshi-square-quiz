@@ -150,7 +150,7 @@ export default function Answers({ data: { question, answers, image, time, respon
               <span>{cooldown}</span>
             </div>
             <div className="flex flex-col items-center px-4 text-lg font-bold rounded-full bg-black/40">
-              <span className="text-sm translate-y-1">Réponses</span>
+              <span className="text-sm translate-y-1">Answers</span>
               <span>{totalAnswer}</span>
             </div>
           </div>
