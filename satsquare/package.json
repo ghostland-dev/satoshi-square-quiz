@@ -95,5 +95,8 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.5.2",
     "whatwg-fetch": "^3.6.20"
+  },
+  "prisma": {
+    "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
   }
 }

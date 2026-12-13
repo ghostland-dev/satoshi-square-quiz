@@ -37,6 +37,16 @@ The round closes on the score, the combo, the badges, and the game pot.
 | Home, join, admin, manager | Blue gradient (`#60A2FF` → `#301BAF`) with gold action buttons (`#F8D99B`) |
 | Solo practice | Warm black (`#12100e`) with gold accents (`#ffb703`) and Kahoot-style answer tiles |
 
+## Demo credentials
+
+| Role | Value |
+| --- | --- |
+| Admin email | `admin@satsquare.test` |
+| Admin password | `SatSquareDemo1!` |
+| Host / manager password | `host-demo` |
+
+On the sign-in screen, use **Use demo account**. On the session manager, use **Use demo host password** and pick the demo quiz (`Bitcoin basics (demo)` after seeding). The first demo sign-in also creates the admin user if the database is empty.
+
 ## Run the full app
 
 ```bash
@@ -49,6 +59,7 @@ Create a `.env.local` with your database, a NextAuth secret, the site URL, and t
 
 ```bash
 npx prisma migrate dev
+npx prisma db seed
 npm run all-dev
 ```
 

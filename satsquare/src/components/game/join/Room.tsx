@@ -1,55 +1,55 @@
-import { usePlayerContext } from "@/context/player"
-import Form from "@/components/Form"
-import Button from "@/components/Button"
-import Input from "@/components/Input"
-import { SetStateAction, useEffect, useState } from "react"
-import { socket } from "@/context/socket"
-import { Card, FloatingLabel } from "flowbite-react"
-import { FaGamepad } from "react-icons/fa"
-import Link from "next/link"
+"use client";
+
+import { usePlayerContext } from "@/context/player";
+import Form from "@/components/Form";
+import Button from "@/components/Button";
+import { SetStateAction, useEffect, useState } from "react";
+import { socket } from "@/context/socket";
+import Link from "next/link";
+import SatoshiOrb from "@/components/SatoshiOrb";
+import { DEMO } from "@/lib/demo";
+import { useUiSound } from "@/hooks/useUiSound";
 
 export default function Room() {
-  const { player, dispatch } = usePlayerContext()
-  const [roomId, setRoomId] = useState("")
+  const { dispatch } = usePlayerContext();
+  const [roomId, setRoomId] = useState("");
+  const { click } = useUiSound();
 
   const handleLogin = () => {
-    socket.emit("player:checkRoom", roomId)
-  }
+    click();
+    socket.emit("player:checkRoom", roomId);
+  };
 
   const handleKeyDown = (event: { key: string }) => {
-    if (event.key === "Enter") {
-      handleLogin()
-    }
-  }
+    if (event.key === "Enter") handleLogin();
+  };
 
   useEffect(() => {
-    socket.on("game:successRoom", (roomId) => {
-      dispatch({ type: "JOIN", payload: roomId })
-    })
-
+    socket.on("game:successRoom", (nextRoomId) => {
+      dispatch({ type: "JOIN", payload: nextRoomId });
+    });
     return () => {
-      socket.off("game:successRoom")
-    }
-  }, [dispatch])
+      socket.off("game:successRoom");
+    };
+  }, [dispatch]);
 
   return (
     <Form>
-      
-        <div className="flex flex-col items-center justify-center">
-          <div className="p-8 rounded-full bg-main">
-            <FaGamepad className="text-5xl text-white" />
-          </div>
-        </div>
-
-        <Input className="w-full font-bold text-center border-spacing-1 border-1 border-slate-300 focus:text-center " onChange={(e: { target: { value: SetStateAction<string> } }) => setRoomId(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Room code" variant="outlined" label="Room code" />
-        <Button onClick={() => handleLogin()}  >Join</Button>
-   
-        <Link
-              href="/" 
-              className="outline-none ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-4 py-3 font-semibold text-center rounded-md "
-            > Back home </Link>
+      <SatoshiOrb size={72} />
+      <p className="ss-card-title">Join a room</p>
+      <input
+        className="ss-input text-center"
+        value={roomId}
+        onChange={(e: { target: { value: SetStateAction<string> } }) => setRoomId(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder="Room code"
+        aria-label="Room code"
+      />
+      <Button onClick={handleLogin}>Join</Button>
+      <div className="ss-demo">{DEMO.roomHint}</div>
+      <Link href="/" className="ss-btn ss-btn-ghost" onClick={() => click()}>
+        Back home
+      </Link>
     </Form>
-  )
+  );
 }

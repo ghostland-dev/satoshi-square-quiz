@@ -4,13 +4,16 @@ import { faker } from '@faker-js/faker';
 
 const prisma = new PrismaClient();
 
+const DEMO_EMAIL = 'admin@satsquare.test';
+const DEMO_PASSWORD = 'SatSquareDemo1!';
+const DEMO_HOST = 'host-demo';
+
 async function main() {
   // Seed roles
-  const adminRole = await prisma.role.create({
-    data: {
-      nom: 'Admin',
-    },
-  });
+  let adminRole = await prisma.role.findFirst({ where: { nom: 'Admin' } });
+  if (!adminRole) {
+    adminRole = await prisma.role.create({ data: { nom: 'Admin' } });
+  }
 
   // Seed associations
   const mathClub = await prisma.association.create({
@@ -33,12 +36,21 @@ async function main() {
     },
   });
 
-  const motdepasse = await bcrypt.hash('hashed_password', 10);
-  // Seed utilisateurs (users)
-  const user1 = await prisma.utilisateur.create({
-    data: {
-      pseudo: faker.internet.userName(),
-      email: faker.internet.email(),
+  const motdepasse = await bcrypt.hash(DEMO_PASSWORD, 10);
+  // Seed utilisateurs (users) — fixed demo admin for local testing
+  const user1 = await prisma.utilisateur.upsert({
+    where: { email: DEMO_EMAIL },
+    update: {
+      pseudo: 'DemoAdmin',
+      mot_de_passe: motdepasse,
+      statutCompte: true,
+      roleId: adminRole.id,
+      associationId: mathClub.id,
+      sponsorId: sponsorInc.id,
+    },
+    create: {
+      pseudo: 'DemoAdmin',
+      email: DEMO_EMAIL,
       mot_de_passe: motdepasse,
       statutCompte: true,
       walletId: faker.finance.account(),
@@ -55,8 +67,8 @@ async function main() {
       room: null,
       manager: null,
       started: false,
-      subject: faker.hacker.phrase(),
-      password: faker.internet.password(),
+      subject: 'Bitcoin basics (demo)',
+      password: DEMO_HOST,
       roundStartTime: 0,
       currentQuestion: 0,
       utilisateurId: user1.id,

@@ -167,6 +167,11 @@ export default function Play() {
       {phase === "lobby" && (
         <section className="sq-lobby">
           <div>
+            <div className="sat-orb mb-5" style={{ width: 72, height: 72 }} aria-hidden="true">
+              <span className="sat-orb__ring" />
+              <span className="sat-orb__ring sat-orb__ring--late" />
+              <strong>₿</strong>
+            </div>
             <p className="sq-kicker">Solo round · {QUESTIONS.length} questions</p>
             <h1>Answer before the square closes.</h1>
             <p className="sq-lead">

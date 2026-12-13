@@ -17,10 +17,10 @@ dotenv.config()
 export const WEBSOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL  
 
 export const ANSWERS_COLORS = [
-  "bg-red-500",
-  "bg-blue-500",
-  "bg-yellow-500",
-  "bg-green-500",
+  "bg-[#ff5a45]",
+  "bg-[#ffb703]",
+  "bg-[#7d8cff]",
+  "bg-[#2fbf86]",
 ] as const;
 
 export const ANSWERS_ICONS = [Triangle, Rhombus, Circle, Square] as const;

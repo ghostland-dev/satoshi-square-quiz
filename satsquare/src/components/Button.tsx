@@ -1,15 +1,22 @@
-import clsx from "clsx"
+"use client";
 
-export default function Button({ children, className, ...otherProps }: any) {
+import clsx from "clsx";
+import { useUiSound } from "@/hooks/useUiSound";
+
+export default function Button({ children, className, onClick, ...otherProps }: any) {
+  const { click } = useUiSound();
+
   return (
     <button
-      className={clsx(
-        "outline-none ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-20 p-3 rounded-md font-bold",
-        className,
-      )}
+      type="button"
+      className={clsx("ss-btn", className)}
+      onClick={(event) => {
+        click();
+        onClick?.(event);
+      }}
       {...otherProps}
     >
       <span>{children}</span>
     </button>
-  )
+  );
 }

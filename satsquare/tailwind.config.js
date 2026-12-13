@@ -12,10 +12,16 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: "#3037ce",
-        main: "#5178e6",
-        action: "#F8D99B",
-        secondary: "#001473",
+        primary: "#2f3bd4",
+        main: "#4f6fe8",
+        action: "#ffb703",
+        secondary: "#1a1460",
+        ink: "#1c1a2e",
+        paper: "#f6f4ff",
+        sat: "#ffb703",
+      },
+      boxShadow: {
+        panel: "0 24px 60px rgba(26, 20, 96, 0.18)",
       },
     },
   },

@@ -1,40 +1,37 @@
+"use client";
+
 import { usePlayerContext } from "@/context/player";
 import Form from "@/components/Form";
 import Button from "@/components/Button";
-import Input from "@/components/Input";
 import { SetStateAction, useEffect, useState } from "react";
 import { useSocketContext } from "@/context/socket";
 import { useRouter } from "next/navigation";
-import { FaGamepad } from "react-icons/fa";
+import SatoshiOrb from "@/components/SatoshiOrb";
+import { useUiSound } from "@/hooks/useUiSound";
+import Link from "next/link";
 
 export default function Username() {
   const { socket } = useSocketContext();
   const { player, dispatch } = usePlayerContext();
-  const router = useRouter(); // Use useRouter hook here correctly
+  const router = useRouter();
   const [username, setUsername] = useState("");
+  const { click } = useUiSound();
 
   const handleJoin = () => {
-    socket.emit("player:join", { username: username, room: player.room });
+    click();
+    socket.emit("player:join", { username, room: player.room });
   };
 
   const handleKeyDown = (event: { key: string }) => {
-    if (event.key === "Enter") {
-      handleJoin();
-    }
+    if (event.key === "Enter") handleJoin();
   };
 
   useEffect(() => {
     const handleSuccessJoin = () => {
-      dispatch({
-        type: "LOGIN",
-        payload: username,
-      });
-
-      router.replace("/game"); // Use replace method for navigation
+      dispatch({ type: "LOGIN", payload: username });
+      router.replace("/game");
     };
-
     socket.on("game:successJoin", handleSuccessJoin);
-
     return () => {
       socket.off("game:successJoin", handleSuccessJoin);
     };
@@ -42,23 +39,20 @@ export default function Username() {
 
   return (
     <Form>
-      <div className="flex flex-col items-center justify-center">
-        <div className="p-8 rounded-full bg-main">
-          <FaGamepad className="text-5xl text-white" />
-        </div>
-      </div>
-
-      <Input
-      name="username"
+      <SatoshiOrb size={72} />
+      <p className="ss-card-title">Your name</p>
+      <input
+        name="username"
+        className="ss-input text-center"
         onChange={(e: { target: { value: SetStateAction<string> } }) => setUsername(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Display name..."
+        placeholder="Display name"
+        aria-label="Display name"
       />
-      <Button  className="outline-none ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-4 py-3 font-semibold" onClick={handleJoin}>Soumettre</Button>
-      <Button
-        href="/"
-        className="outline-none ring-[#6a6b74!important] bg-action hover:bg-[#c9aa6c!important] text-[#6a6b74] px-4 py-3 font-semibold"
-      >Back</Button>
+      <Button onClick={handleJoin}>Enter the room</Button>
+      <Link href="/" className="ss-btn ss-btn-ghost" onClick={() => click()}>
+        Back home
+      </Link>
     </Form>
   );
 }
