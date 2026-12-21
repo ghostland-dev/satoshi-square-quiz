@@ -1,69 +1,22 @@
 "use client";
-import { FC, useEffect, useState } from "react";
-import Sidebar from "@/components/Sidebar/page";
-import Loader from "@/components/Loader";
-import { FaDonate } from "react-icons/fa";
-import PageHeader from "@/components/PageHeader/PageHeader";
+
+import AdminShell from "@/components/admin/AdminShell";
+import DataTable, { type Column } from "@/components/admin/DataTable";
+import { useList } from "@/hooks/useList";
 import { RewardDTO } from "@/types/rewardDTO";
-import RewardSearchBar from "@/components/Reward/RewardSearchBar";
-import RewardTable from "@/components/Reward/RewardTable";
 
-const RewardsPage: FC = () => {
-  const [rewards, setRewards] = useState<RewardDTO[]>([]);
-  const [initialRewards, setInitialRewards] = useState<RewardDTO[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+const COLUMNS: Column<RewardDTO>[] = [
+  { label: "Sponsor", render: (reward) => reward.sponsor },
+  { label: "Wallet", render: (reward) => reward.portefeuille },
+  { label: "Amount", number: true, render: (reward) => `${reward.montant.toLocaleString("en")} sats` },
+];
+const search = (reward: RewardDTO) => reward.sponsor;
 
-  useEffect(() => {
-    fetchRewards();
-  }, []);
-
-  const fetchRewards = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch(`/api/rewards`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch rewards");
-      }
-      const data: RewardDTO[] = await response.json();
-      setRewards(data);
-      setInitialRewards(data);
-    } catch (error: any) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSearch = (name: string) => {
-    if (name === "") {
-      setRewards(initialRewards);
-    } else {
-      const filteredRewards = initialRewards.filter((reward) =>
-        reward.sponsor.toLowerCase().includes(name.toLowerCase())
-      );
-      setRewards(filteredRewards);
-    }
-  };
-
-  if (loading) return <Loader />;
-  if (error) return <p>Error: {error}</p>;
-
+export default function RewardsPage() {
+  const { rows, failed, reload } = useList<RewardDTO>("/api/rewards");
   return (
-    <div className="flex flex-row w-full min-h-screen">
-      <Sidebar />
-      <div className="bg-[#F3F3FF] w-full">
-        <div className="p-4 ml-[4em] bg-slate-50 rounded-lg shadow-md">
-          <PageHeader
-            title="Récompenses"
-            icon={<FaDonate className="scale-[1.5]" color="#6D6B81" />}
-          />
-          <RewardSearchBar onSearch={handleSearch} />
-          <RewardTable rewards={rewards} />
-        </div>
-      </div>
-    </div>
+    <AdminShell title="Rewards">
+      <DataTable name="rewards" rows={rows} failed={failed} onRetry={reload} columns={COLUMNS} search={search} />
+    </AdminShell>
   );
-};
-
-export default RewardsPage;
+}

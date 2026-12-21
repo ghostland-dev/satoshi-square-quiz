@@ -1,6 +1,5 @@
 "use client";
 
-import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
 import { PlayerContextProvider } from "@/context/player";
@@ -11,10 +10,15 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const game = (
     <SocketContextProvider>
       <PlayerContextProvider>
-        <AppRouterCacheProvider>
-          {children}
-          <Toaster position="bottom-center" />
-        </AppRouterCacheProvider>
+        {children}
+        <Toaster
+          position="bottom-center"
+          toastOptions={{
+            style: { borderRadius: "0.85rem", color: "var(--ss-ink)", fontWeight: 600 },
+            success: { iconTheme: { primary: "var(--ss-green)", secondary: "var(--ss-surface)" } },
+            error: { iconTheme: { primary: "var(--ss-red)", secondary: "var(--ss-surface)" } },
+          }}
+        />
       </PlayerContextProvider>
     </SocketContextProvider>
   );

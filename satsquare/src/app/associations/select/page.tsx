@@ -1,75 +1,47 @@
 "use client";
-import { FC, useEffect, useState, useCallback } from "react";
 
-import PageHeader from "@/components/PageHeader/PageHeader";
-import Sidebar from "@/components/Sidebar/page";
+import { useState } from "react";
+import AdminShell from "@/components/admin/AdminShell";
 import Loader from "@/components/Loader";
-import { FaDonate } from "react-icons/fa";
-import AssociationSelectList from "@/components/Association/Select/AssociationSelectList";
-import AssociationSelectSearchBar from "@/components/Association/Select/AssociationSelectSearchBar";
+import { useList } from "@/hooks/useList";
 import { Association } from "@/types/main-types/main";
 
-const AssociationsSelectPage: FC = () => {
-  const [allAssociations, setAllAssociations] = useState<Association[]>([]);
-  const [filteredAssociations, setFilteredAssociations] = useState<
-    Association[]
-  >([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchAssociations();
-  }, []);
-
-  const fetchAssociations = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch(`/api/associations`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch associations");
-      }
-      const data: Association[] = await response.json();
-      setAllAssociations(data);
-      setFilteredAssociations(data);
-    } catch (error: any) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSearch = useCallback(
-    (query: string) => {
-      if (!query) {
-        setFilteredAssociations(allAssociations);
-      } else {
-        const filtered = allAssociations.filter((association) =>
-          association.nom.toLowerCase().includes(query.toLowerCase())
-        );
-        setFilteredAssociations(filtered);
-      }
-    },
-    [allAssociations]
-  );
-
-  if (loading) return <Loader />;
-  if (error) return <p>Error: {error}</p>;
+export default function SelectAssociationsPage() {
+  const { rows, failed } = useList<Association>("/api/associations");
+  const [query, setQuery] = useState("");
+  const found = rows?.filter(({ nom }) => nom.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
-    <div className="flex flex-row w-full min-h-screen">
-      <Sidebar />
-      <div className="bg-[#F3F3FF] w-full">
-        <div className="p-4 ml-[4em] bg-slate-50 rounded-lg shadow-md">
-          <PageHeader
-            title="Selection d'associations"
-            icon={<FaDonate className="scale-[1.5]" color="#6D6B81" />}
+    <AdminShell title="Choose associations">
+      {!rows && !failed && <Loader />}
+      {failed && <p>The associations could not be loaded.</p>}
+      {found && (
+        <section className="ss-panel">
+          <input
+            type="search"
+            className="ss-input"
+            aria-label="Search associations"
+            placeholder="Search associations"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
           />
-          <AssociationSelectSearchBar onSearch={handleSearch} />
-          <AssociationSelectList associations={filteredAssociations} />
-        </div>
-      </div>
-    </div>
+          <ul className="grid gap-4 md:grid-cols-3">
+            {found.map((association) => (
+              <li key={association.id}>
+                <label className="choice">
+                  <input type="checkbox" value={association.id} />
+                  <span>
+                    <strong className="block">{association.nom}</strong>
+                    <span className="ss-hint block">{association.adresseEclairage}</span>
+                    <span className="ss-hint block">{association.estConfirme ? "Confirmed" : "Not confirmed"}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          {found.length === 0 && <p className="ss-hint">No association found.</p>}
+        </section>
+      )}
+    </AdminShell>
   );
-};
-
-export default AssociationsSelectPage;
+}

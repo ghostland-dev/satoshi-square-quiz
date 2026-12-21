@@ -25,11 +25,16 @@ All paths are in `satsquare/`.
 | `src/game/localSocket.ts` | Runs the engine in the host's tab for the static demo |
 | `src/game/quizzes.ts` | Quizzes of the demo. The first one is also seeded |
 | `src/components/game` | Screens of the host and the players |
+| `src/components/admin` | Layout, tables and forms shared by the administration pages |
 | `src/lib/wallet` | LNbits client, demo wallet and the store used by the interface |
 | `src/lib/audio.ts` | Recorded sounds, generated effects, lobby music and mute |
 | `src/app/api` | Accounts, administration and linked wallets |
 | `socket` | Game server: connects the engine to Socket.IO, Prisma and LNbits |
 | `scripts` | Static build and local LNbits setup |
+
+## Colors
+
+Every color is a variable at the top of `src/app/globals.css`. Tailwind reads the same variables, so changing one value updates the game, the wallet and the administration.
 
 ## A round
 

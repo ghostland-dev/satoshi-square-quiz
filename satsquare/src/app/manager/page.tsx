@@ -52,7 +52,7 @@ export default function Manager() {
 
   if (!room) {
     return (
-      <main className="ss-shell survey-main">
+      <main className="ss-shell">
         <LogoHeader />
         <HostSetup />
       </main>

@@ -1,76 +1,57 @@
 "use client";
-import { FC, useEffect, useState } from "react";
-import Sidebar from "@/components/Sidebar/page";
-import Loader from "@/components/Loader";
-import { FaChartBar } from "react-icons/fa";
-import PageHeader from "@/components/PageHeader/PageHeader";
+
+import { useMemo, useRef } from "react";
+import { FaCamera } from "react-icons/fa";
+import Button from "@/components/Button";
+import AdminShell from "@/components/admin/AdminShell";
+import DataTable, { date, type Column } from "@/components/admin/DataTable";
+import { useList } from "@/hooks/useList";
 import { Score } from "@/types/userRankingDTO";
-import RankingSearchBar from "@/components/Ranking/RankingSearchBar";
-import RankingTable from "@/components/Ranking/RankingTable";
 
-const RankingPage: FC = () => {
-  const [usersRanking, setUsersRanking] = useState<Score[]>([]);
-  const [initialUsersRanking, setInitialUsersRanking] = useState<Score[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+const COLUMNS: Column<Score>[] = [
+  { label: "Rank", render: (_, index) => <span className={`rank rank-${index + 1}`}>{index + 1}</span> },
+  { label: "Player", render: (score) => score.username },
+  { label: "Quiz", render: (score) => score.sujet },
+  { label: "Room", render: (score) => score.room },
+  { label: "Date", render: (score) => date(score.dateModification) },
+  { label: "Prize", number: true, render: (score) => `${(score.satsWinner ?? 0).toLocaleString("en")} sats` },
+  { label: "Points", number: true, render: (score) => score.points.toLocaleString("en") },
+];
+const search = (score: Score) => score.username ?? "";
 
-  useEffect(() => {
-    fetchRanking();
-  }, []);
+export default function RankingPage() {
+  const { rows, failed, reload } = useList<Score>("/api/scores");
+  const table = useRef<HTMLTableElement>(null);
+  const ranked = useMemo(() => rows && [...rows].sort((a, b) => b.points - a.points), [rows]);
 
-  const fetchRanking = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch(`/api/scores`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch ranking");
-      }
-      const data: Score[] = await response.json();
-      const scores: Score[] = data.map(({ id, points, ...rest }) => ({
-        ...rest,
-        id,
-        points,
-      }));
-      setUsersRanking(scores);
-      setInitialUsersRanking(data);
-    } catch (error: any) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
+  const saveImage = async () => {
+    if (!table.current) return;
+    const { default: html2canvas } = await import("html2canvas");
+    const canvas = await html2canvas(table.current);
+    const link = document.createElement("a");
+    link.download = "ranking.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
   };
-
-  const handleSearch = (name: string) => {
-    if (name === "") {
-      setUsersRanking(initialUsersRanking);
-    } else {
-      const filteredUsers = initialUsersRanking.filter((user) =>
-        user?.username?.toLowerCase().includes(name.toLowerCase())
-      );
-      setUsersRanking(filteredUsers);
-    }
-  };
-
-  if (loading) return <Loader />;
-  if (error) return <p>Error: {error}</p>;
 
   return (
-    <div className="flex flex-row w-full min-h-screen">
-      <Sidebar />
-      <div className="bg-[#F3F3FF] w-full">
-        <div className="p-4 ml-[4em] bg-slate-50 rounded-lg shadow-md">
-          <PageHeader
-            title="Classement"
-            icon={<FaChartBar className="scale-[1.5]" color="#6D6B81" />}
-          />
-          <RankingSearchBar onSearch={handleSearch} />
-          <RankingTable
-            usersRanking={usersRanking.sort((a, b) => b.points - a.points)}
-          />
-        </div>
-      </div>
-    </div>
+    <AdminShell
+      title="Ranking"
+      actions={
+        <Button onClick={saveImage} disabled={!ranked?.length}>
+          <FaCamera aria-hidden /> Save as image
+        </Button>
+      }
+    >
+      <DataTable
+        ref={table}
+        name="scores"
+        rows={ranked}
+        failed={failed}
+        onRetry={reload}
+        columns={COLUMNS}
+        search={search}
+      />
+    </AdminShell>
   );
-};
-
-export default RankingPage;
+}

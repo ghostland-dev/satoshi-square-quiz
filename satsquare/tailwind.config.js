@@ -1,39 +1,22 @@
 /** @type {import('tailwindcss').Config} */
-const flowbite = require("flowbite-react/tailwind");
 module.exports = {
-  content: [
-    './app/**/*.{js,ts,jsx,tsx,mdx}', // Including the `app` directory
-    './pages/**/*.{js,ts,jsx,tsx,mdx}', // Including the `pages` directory
-    './components/**/*.{js,ts,jsx,tsx,mdx}', // Including the `components` directory
-    './src/**/*.{js,ts,jsx,tsx,mdx}', // Including the `src` directory
-    'node_modules/flowbite-react/**/*.{js,jsx,ts,tsx}', // Including Flowbite React components
-    flowbite.content(),
-  ],
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
+      // The values are in src/app/globals.css.
       colors: {
-        primary: "#2f3bd4",
-        main: "#4f6fe8",
-        action: "#ffb703",
-        secondary: "#1a1460",
-        ink: "#1c1a2e",
-        paper: "#f6f4ff",
-        sat: "#ffb703",
-      },
-      boxShadow: {
-        panel: "0 24px 60px rgba(26, 20, 96, 0.18)",
+        night: "var(--ss-night)",
+        primary: "var(--ss-blue)",
+        main: "var(--ss-main)",
+        action: "var(--ss-gold)",
+        ink: "var(--ss-ink)",
+        muted: "var(--ss-muted)",
+        soft: "var(--ss-soft)",
+        line: "var(--ss-line)",
+        danger: "var(--ss-red)",
+        success: "var(--ss-green)",
       },
     },
   },
-  safelist: [
-    "grid-cols-4",
-    "grid-cols-3",
-    "grid-cols-2",
-    {
-      pattern: /bg-(red|blue|yellow|green)/,
-    }
-  ],
-  plugins: [
-    flowbite.plugin(),
-  ],
-}
+  plugins: [],
+};

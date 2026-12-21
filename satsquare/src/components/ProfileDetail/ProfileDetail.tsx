@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import Button from "@/components/Button";
+import Loader from "@/components/Loader";
 import { UserDTO } from "@/types/userDto";
 import LinkedWallet from "./LinkedWallet";
 
@@ -64,7 +65,7 @@ export default function ProfileDetail() {
     }
   };
 
-  if (!user) return <p className="p-10">Loading...</p>;
+  if (!user) return <Loader />;
 
   const fields = [
     { key: "old", label: "Current password", autoComplete: "current-password" },
@@ -73,17 +74,17 @@ export default function ProfileDetail() {
   ] as const;
 
   return (
-    <div className="grid w-full items-start gap-6 rounded-lg bg-[#EBEBF8] p-6 md:grid-cols-3">
+    <div className="admin-grid is-three">
       <section className="ss-panel">
         <h2 className="ss-card-title">Account</h2>
-        <dl className="grid gap-3 text-slate-800">
+        <dl className="grid gap-3">
           {[
             ["Name", user.pseudo],
             ["Email", user.email],
             ["Role", user.role || "None"],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="text-sm text-slate-500">{label}</dt>
+              <dt className="ss-hint">{label}</dt>
               <dd className="break-words font-semibold">{value}</dd>
             </div>
           ))}
@@ -91,7 +92,7 @@ export default function ProfileDetail() {
         {confirmDelete ? (
           <>
             <p className="ss-error">This deletes your account for good.</p>
-            <Button onClick={deleteAccount}>Delete my account</Button>
+            <Button className="ss-btn-danger" onClick={deleteAccount}>Delete my account</Button>
             <Button ghost onClick={() => setConfirmDelete(false)}>
               Keep it
             </Button>

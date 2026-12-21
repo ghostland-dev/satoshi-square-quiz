@@ -14,7 +14,7 @@ export default function Wallet() {
   const demo = wallet.mode === "demo";
 
   return (
-    <main className="ss-shell survey-main wallet">
+    <main className="ss-shell wallet">
       <div className="wallet-top">
         <LogoHeader width={200} />
         <SoundToggle />

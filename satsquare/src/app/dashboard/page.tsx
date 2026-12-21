@@ -1,79 +1,64 @@
 "use client";
-import React, { useState } from "react";
-import PageHeader from "@/components/PageHeader/PageHeader";
-import Sidebar from "@/components/Sidebar/page";
-import { FaCalendarAlt, FaGamepad, FaHome } from "react-icons/fa";
-import EventCreationModal from "@/components/EventCreationModal/EventCreationModal";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Button from "@/components/Button";
+import AdminShell from "@/components/admin/AdminShell";
 
 export default function Dashboard() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const handleOpenModal = () => {
-    setIsModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-  };
+  const router = useRouter();
+  const [code, setCode] = useState("");
 
   return (
-    <>
-      <div className="w-full bg-[#f6f4ff] flex min-h-screen">
-        <Sidebar />
+    <AdminShell title="Dashboard">
+      <div className="admin-grid is-three">
+        <section className="ss-panel">
+          <h2 className="ss-card-title">Host</h2>
+          <p className="ss-hint">Open a room on a shared screen and let the players join with a code.</p>
+          <Link className="ss-btn" href="/manager">
+            Host a game
+          </Link>
+          <Link className="ss-btn ss-btn-ghost" href="/ranking">
+            See the ranking
+          </Link>
+        </section>
 
-        <div className="p-4 ml-16 bg-transparent w-full flex flex-col justify-between gap-4">
-          <PageHeader
-            title="Dashboard"
-            icon={<FaHome className="scale-[1.5]" color="#4f6fe8" />}
-          />
-          <div className="bg-white/90 border border-white rounded-2xl shadow-panel p-8 h-full flex justify-center items-center">
-            <div className="flex item-center justify-around w-full gap-6 flex-wrap">
-              <div className="flex flex-col items-stretch justify-between p-4 gap-4 min-w-[240px]">
-                <button className="flex items-center p-4 bg-[#f6f4ff] rounded-2xl shadow-sm w-full hover:bg-[#eef1fb] transition">
-                  <div className="p-4 bg-main rounded-full">
-                    <FaGamepad className="text-white scale-[180%]" />
-                  </div>
-                  <span className="ml-4 font-bold text-[#4f6fe8]">
-                    Create a quiz
-                  </span>
-                </button>
-                <button
-                  className="flex items-center p-4 bg-[#f6f4ff] rounded-2xl shadow-sm w-full hover:bg-[#eef1fb] transition"
-                  onClick={handleOpenModal}
-                >
-                  <div className="p-4 bg-main rounded-full">
-                    <FaCalendarAlt className="text-white scale-[160%]" />
-                  </div>
-                  <span className="ml-4 font-bold text-[#4f6fe8]">
-                    Create an event
-                  </span>
-                </button>
-              </div>
-              <div className="flex flex-col items-center justify-center px-4 py-2">
-                <div className="flex flex-col items-center p-8 bg-[#f6f4ff] rounded-2xl shadow-sm gap-4 min-w-[280px]">
-                  <div className="flex flex-row items-center">
-                    <div className="p-4 bg-main rounded-full">
-                      <FaCalendarAlt className="text-white scale-[160%]" />
-                    </div>
-                    <span className="ml-4 font-bold text-[#4f6fe8]">
-                      Join an event
-                    </span>
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Event PIN code"
-                    className="ss-input"
-                  />
-                  <button className="ss-btn">
-                    Confirm
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <section className="ss-panel">
+          <h2 className="ss-card-title">Create</h2>
+          <p className="ss-hint">Write the questions of a quiz, or plan an event with its dates and shares.</p>
+          <Link className="ss-btn" href="/quizzes/create">
+            Create a quiz
+          </Link>
+          <Link className="ss-btn ss-btn-ghost" href="/evenements?new">
+            Create an event
+          </Link>
+        </section>
+
+        <form
+          className="ss-panel"
+          onSubmit={(event) => {
+            event.preventDefault();
+            router.push(`/home?code=${encodeURIComponent(code.trim())}`);
+          }}
+        >
+          <h2 className="ss-card-title">Join</h2>
+          <label className="ss-field">
+            Room code
+            <input
+              className="ss-input ss-input-code"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={6}
+              placeholder="000000"
+              required
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+            />
+          </label>
+          <Button type="submit">Join the room</Button>
+        </form>
       </div>
-      <EventCreationModal isOpen={isModalOpen} onClose={handleCloseModal} />
-    </>
+    </AdminShell>
   );
 }

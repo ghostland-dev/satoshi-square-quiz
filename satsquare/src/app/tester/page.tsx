@@ -1,105 +1,122 @@
-'use client'
+"use client";
 
-import { QuestionState, Difficulty, fetchQuestions } from "@/data/ApiQuestions";
-import QuestionCard from "../../components/QuestionCard/QuestionCard";
+import clsx from "clsx";
+import Link from "next/link";
 import { useState } from "react";
-import './styles.css';
-import Image from "next/image";
-
-const LoaderImage = "./images/loading.gif";
+import toast from "react-hot-toast";
+import Button from "@/components/Button";
+import { tileFor } from "@/components/game/tiles";
+import { Difficulty, QuestionState, fetchQuestions } from "@/data/ApiQuestions";
 
 const TOTAL_QUESTIONS = 10;
+const LEVELS = [
+  { value: Difficulty.EASY, label: "Easy" },
+  { value: Difficulty.MEDIUM, label: "Medium" },
+  { value: Difficulty.HARD, label: "Hard" },
+];
 
-export type AnswerObject = {
-  question: string;
-  correctAnswer: string;
-  answer: string;
-  correct: boolean;
-};
+/** The question bank sends HTML entities. */
+const decode = (html: string) => new DOMParser().parseFromString(html, "text/html").documentElement.textContent ?? "";
 
-export default function Tester() {
-  const [loading, setLoading] = useState<boolean>(false);
+export default function Practice() {
+  const [difficulty, setDifficulty] = useState(Difficulty.EASY);
   const [questions, setQuestions] = useState<QuestionState[]>([]);
-  const [number, setNumber] = useState<number>(0);
-  const [gameOver, setGameOver] = useState<boolean>(true);
-  const [userAnswers, setUserAnswers] = useState<AnswerObject[]>([]);
-  const [score, setScore] = useState<number>(0);
-  const [complete, setComplete] = useState<boolean>(false);
-  const [difficulty, setDifficulty] = useState<Difficulty>(Difficulty.Easy);
+  const [index, setIndex] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [score, setScore] = useState(0);
+  const [loading, setLoading] = useState(false);
 
-  const startQuiz = async () => {
-    setComplete(false);
+  const question = questions[index];
+  const over = questions.length > 0 && !question;
+
+  const start = async () => {
     setLoading(true);
-    const newQuestions = await fetchQuestions(TOTAL_QUESTIONS, difficulty);
-    setQuestions(newQuestions);
-    setLoading(false);
-    setGameOver(false);
-    setNumber(0); // Reset question number when starting a new quiz
-    setUserAnswers([]); // Clear user answers when starting a new quiz
-    setScore(0); // Reset score when starting a new quiz
-  };
-
-  const checkAnswer = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!gameOver) {
-      const answer = e.currentTarget.value;
-      const correct = questions[number].correct_answer === answer;
-      if (correct) setScore((prevScore) => prevScore + 1);
-      const answerObject: AnswerObject = {
-        question: questions[number].question,
-        correctAnswer: questions[number].correct_answer,
-        answer,
-        correct,
-      };
-      setUserAnswers((prevAnswers) => [...prevAnswers, answerObject]);
+    try {
+      setQuestions(await fetchQuestions(TOTAL_QUESTIONS, difficulty));
+      setIndex(0);
+      setScore(0);
+      setPicked(null);
+    } catch {
+      toast.error("The questions could not be loaded. Try again in a few seconds.");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleNext = () => {
-    const nextNumber = number + 1;
-    setNumber(nextNumber);
-    if (nextNumber === TOTAL_QUESTIONS) setComplete(true);
-  };
-
-  const handleDifficultyChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setDifficulty(e.target.value as unknown as Difficulty);
-  };
+  if (!question) {
+    return (
+      <main className="ss-shell">
+        <section className="ss-panel">
+          <h1 className="ss-card-title">General knowledge practice</h1>
+          {over && (
+            <p className="text-center font-semibold">
+              {score} of {questions.length} right
+            </p>
+          )}
+          <label className="ss-field">
+            Difficulty
+            <select
+              className="ss-input"
+              value={difficulty}
+              onChange={(event) => setDifficulty(event.target.value as Difficulty)}
+            >
+              {LEVELS.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button onClick={start} disabled={loading}>
+            {loading ? "Loading..." : over ? "Play again" : "Start"}
+          </Button>
+          <Link href="/" className="ss-btn ss-btn-ghost">
+            Back home
+          </Link>
+        </section>
+      </main>
+    );
+  }
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 rounded-md bg-[#2c2e9f] bg-opacity-80">
-      {!gameOver && !complete && <p className="score">Score: {score}</p>}
-      {complete && <div className="p-4 bg-slate-50 rounded-md complete">Quiz is complete</div>}
-
-      {(gameOver || complete) ? (
-        <>
-          <button className="btn-primary text-slate-700" onClick={startQuiz}>
-            Start Quiz
-          </button>
-          <p className="p-4 text-slate-700">Selectionner la difficulté </p>
-          <select className="w-full p-4 font-bold rounded-md" value={difficulty} onChange={handleDifficultyChange}>
-            {Object.keys(Difficulty).map((key) => (
-              <option className="font-bold text-slate-700" key={key} value={Difficulty[key as keyof typeof Difficulty]}>
-                {key}
-              </option>
-            ))}
-          </select>
-        </>
-      ) : null}
-      {loading && <Image width={150} height={150} src={LoaderImage} alt="loading" />}
-      {!loading && !gameOver && !complete && (
-        <QuestionCard
-          questionNum={number + 1}
-          question={questions[number]?.question}
-          answers={questions[number]?.answers}
-          totalQuestions={TOTAL_QUESTIONS}
-          userAnswer={userAnswers[number]}
-          callback={checkAnswer}
-        />
-      )}
-      {!loading && !gameOver && !complete && !!userAnswers[number] && (
-        <button className="btn-primary mx-2" onClick={handleNext}>
-         Suivant
-        </button>
-      )}
-    </div>
+    <main className="game">
+      <div className="game-stage">
+        <p>
+          Question {index + 1} of {questions.length}, {score} right
+        </p>
+        <h1 className="game-title">{decode(question.question)}</h1>
+        <div className="tile-grid">
+          {question.answers.map((answer, choice) => {
+            const { Icon, className } = tileFor(choice);
+            const ok = answer === question.correct_answer;
+            return (
+              <button
+                key={answer}
+                type="button"
+                className={clsx("tile", className, picked && (ok ? "is-right" : "is-dimmed"))}
+                disabled={picked !== null}
+                onClick={() => {
+                  setPicked(answer);
+                  if (ok) setScore(score + 1);
+                }}
+              >
+                <Icon />
+                <span>{decode(answer)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <Button
+          className="is-fit"
+          disabled={picked === null}
+          onClick={() => {
+            setIndex(index + 1);
+            setPicked(null);
+          }}
+        >
+          {index + 1 === questions.length ? "See the result" : "Next question"}
+        </Button>
+      </div>
+    </main>
   );
 }

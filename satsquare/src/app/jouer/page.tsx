@@ -1,8 +1,13 @@
 "use client";
 
+import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { FaBolt } from "react-icons/fa";
+import { FaBolt, FaCheck, FaHome, FaTimes } from "react-icons/fa";
+import Button from "@/components/Button";
+import Loader from "@/components/Loader";
+import SatoshiOrb from "@/components/SatoshiOrb";
+import { tileFor } from "@/components/game/tiles";
 import SoundToggle from "@/components/SoundToggle";
 import WalletBadge from "@/components/wallet/WalletBadge";
 import {
@@ -19,8 +24,6 @@ import { useWallet, walletStore } from "@/lib/wallet/store";
 
 const KEY = "sq-arcade-v1";
 const ROUND = 12;
-
-const SHAPES = ["▲", "◆", "●", "■"];
 
 type Phase = "lobby" | "ask" | "tell" | "end";
 
@@ -150,122 +153,162 @@ export default function Play() {
     setPhase("ask");
   };
 
-  if (!ready) return <main className="square"><p className="sq-kicker">Loading...</p></main>;
+  if (!ready) return <Loader />;
+
+  const asking = phase === "ask" || phase === "tell";
+  const right = picked === question.answer;
 
   return (
-    <main className="square">
-      <header className="sq-bar">
-        <Link href="/" className="sq-mark">Sat Square</Link>
-        <div className="sq-hud">
-          <span>{rank.current.name}</span>
-          <span>Combo {combo}</span>
-          <span>{score} sats</span>
+    <main className="game">
+      <header className="game-bar">
+        <Link href="/" className="ss-icon-btn" aria-label="Back home" title="Back home">
+          <FaHome aria-hidden />
+        </Link>
+        <span className="solo-rank">{rank.current.name}</span>
+        {asking && (
+          <span className="game-progress">
+            Question {index + 1} of {QUESTIONS.length}, combo {combo}, {score} sats
+          </span>
+        )}
+        <div className="game-actions">
           <WalletBadge />
           <SoundToggle />
         </div>
       </header>
 
-      {phase === "lobby" && (
-        <section className="sq-lobby">
-          <div>
-            <div className="sat-orb mb-5" style={{ width: 72, height: 72 }} aria-hidden="true">
-              <span className="sat-orb__ring" />
-              <span className="sat-orb__ring sat-orb__ring--late" />
-              <strong>₿</strong>
+      <div className="game-stage">
+        {phase === "lobby" && (
+          <section className="solo-split">
+            <div>
+              <SatoshiOrb size={84} />
+              <h1 className="game-title">Solo round</h1>
+              <p className="ss-lead">
+                {QUESTIONS.length} questions, twelve seconds each. Fast answers earn more, and a run of right answers
+                multiplies them. Every point is a sat, paid to your wallet at the end.
+              </p>
             </div>
-            <p className="sq-kicker">Solo round, {QUESTIONS.length} questions</p>
-            <h1>Answer before the square closes.</h1>
-            <p className="sq-lead">
-              Twelve seconds a question. Fast answers earn more, and a run of right answers multiplies them. Every point
-              is a sat, paid to your wallet at the end of the round.
-            </p>
-          </div>
-          <form
-            className="sq-ticket"
-            onSubmit={(event) => {
-              event.preventDefault();
-              start();
-            }}
-          >
-            <label htmlFor="player-name">Your name</label>
-            <input id="player-name" value={name} maxLength={24} placeholder="For example, Lina" onChange={(event) => setName(event.target.value)} />
-            <button className="sq-gold" type="submit">Start the round</button>
-            <p className="sq-note">Best combo: {profile.bestCombo}. Earned so far: {profile.pot} sats.</p>
-          </form>
-        </section>
-      )}
+            <form
+              className="ss-panel"
+              onSubmit={(event) => {
+                event.preventDefault();
+                start();
+              }}
+            >
+              <label className="ss-field">
+                Your name
+                <input
+                  className="ss-input"
+                  value={name}
+                  minLength={2}
+                  maxLength={24}
+                  required
+                  autoComplete="off"
+                  placeholder="For example, Lina"
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </label>
+              <Button type="submit">Start the round</Button>
+              <p className="ss-hint">
+                Best combo: {profile.bestCombo}. Earned so far: {profile.pot} sats.
+              </p>
+            </form>
+          </section>
+        )}
 
-      {(phase === "ask" || phase === "tell") && (
-        <section className="sq-play">
-          <div className="sq-clock" style={{ ["--p" as string]: `${(left / ROUND) * 100}%` }}>
-            <strong>{left}</strong>
-            <span>question {index + 1}/{QUESTIONS.length}</span>
-          </div>
-          <h1>{question.prompt}</h1>
-          <div className="sq-grid">
-            {question.choices.map((choice, choiceIndex) => {
-              const ok = choice.id === question.answer;
-              const state = phase === "tell" ? (ok ? "is-yes" : picked === choice.id ? "is-no" : "") : "";
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  className={`sq-tile tile-${choiceIndex} ${state}`}
-                  disabled={phase !== "ask"}
-                  onClick={() => choose(choice.id)}
-                >
-                  <i>{SHAPES[choiceIndex]}</i>
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
-          {phase === "tell" && (
-            <div className="sq-tell">
-              <p>{picked && picked !== "timeout" && picked === question.answer ? "Right." : "Not quite."}</p>
-              <span>{question.note}</span>
-              <button type="button" className="sq-gold" onClick={next}>
-                {index + 1 === QUESTIONS.length ? "See the result" : "Next question"}
-              </button>
+        {asking && (
+          <section className="answers">
+            <div className="answers-head">
+              <p className={clsx("round-badge", phase === "ask" && left <= 4 && "is-urgent")}>
+                <strong>{left}</strong> <span>seconds</span>
+              </p>
+              <h1 className="game-title">{question.prompt}</h1>
+              <p className="round-badge">
+                <strong>{combo}</strong> <span>combo</span>
+              </p>
             </div>
-          )}
-        </section>
-      )}
+            <div className="solo-note" role="status">
+              {phase === "tell" && (
+                <>
+                  <strong>{right ? "Correct" : picked === "timeout" ? "Time is up" : "Wrong answer"}</strong>
+                  <span>{question.note}</span>
+                  <Button className="is-fit" onClick={next}>
+                    {index + 1 === QUESTIONS.length ? "See the result" : "Next question"}
+                  </Button>
+                </>
+              )}
+            </div>
+            <div className="tile-grid">
+              {question.choices.map((choice, choiceIndex) => {
+                const { Icon, className } = tileFor(choiceIndex);
+                const ok = choice.id === question.answer;
+                return (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    className={clsx("tile", className, phase === "tell" && (ok ? "is-right" : "is-dimmed"))}
+                    disabled={phase !== "ask"}
+                    onClick={() => choose(choice.id)}
+                  >
+                    <Icon />
+                    <span>{choice.label}</span>
+                    {phase === "tell" && (ok || picked === choice.id) && (
+                      <em>
+                        {ok ? <FaCheck aria-label="Right answer" /> : <FaTimes aria-label="Your answer, wrong" />}
+                      </em>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-      {phase === "end" && (
-        <section className="sq-end">
-          <div>
-            <p className="sq-kicker">Round closed</p>
-            <h1>{score} sats earned.</h1>
-            <p className="sq-lead">
-              {correct} of {QUESTIONS.length} right, best combo {best}, rank {rankOf(profile.xp).current.name}
-            </p>
-            {fresh.length > 0 && (
-              <ul className="sq-badges">
-                {fresh.map((id) => <li key={id}>{BADGE_COPY[id]}</li>)}
-              </ul>
-            )}
-          </div>
-          <div className="sq-ticket">
-            <p className="sq-kicker">Your {reward === "lnbits" ? "LNbits" : "demo"} wallet</p>
-            <p className="sq-rank">
-              <FaBolt aria-hidden /> {(reward === "lnbits" || wallet.mode === "demo" ? wallet.balance : walletStore.demo.balance()).toLocaleString("en")}
-            </p>
-            <p className="sq-note" role="status">
-              {reward === null && "No right answer, no sats this time."}
-              {reward === "paying" && "Paying your sats..."}
-              {reward === "demo" && `${score} demo sats received. They are play money.`}
-              {reward === "lnbits" && `${score} sats received through LNbits.`}
-              {reward === "failed" && "LNbits could not confirm the payment. Check your wallet before you retry."}
-            </p>
-            <div className="sq-actions">
-              <button type="button" className="sq-gold" onClick={() => setPhase("lobby")}>Play again</button>
-              <Link className="sq-ghost" href="/lightning">Open the wallet</Link>
-              <Link className="sq-ghost" href="/">Back home</Link>
+        {phase === "end" && (
+          <section className="solo-split">
+            <div>
+              <p className="ss-kicker">Round over</p>
+              <h1 className="game-title">{score} sats earned</h1>
+              <p className="ss-lead">
+                {correct} of {QUESTIONS.length} right, best combo {best}, rank {rankOf(profile.xp).current.name}.
+              </p>
+              {fresh.length > 0 && (
+                <ul className="solo-badges">
+                  {fresh.map((id) => (
+                    <li key={id} className="ss-pill">
+                      {BADGE_COPY[id]}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-          </div>
-        </section>
-      )}
+            <div className="ss-panel">
+              <h2 className="ss-card-title">Your {reward === "lnbits" ? "LNbits" : "demo"} wallet</h2>
+              <p className="prize-sats text-center">
+                <FaBolt aria-hidden />{" "}
+                {(reward === "lnbits" || wallet.mode === "demo"
+                  ? wallet.balance
+                  : walletStore.demo.balance()
+                ).toLocaleString("en")}{" "}
+                <small>sats</small>
+              </p>
+              <p className="ss-hint text-center" role="status">
+                {reward === null && "No right answer, no sats this time."}
+                {reward === "paying" && "Paying your sats..."}
+                {reward === "demo" && `${score} demo sats received. They are play money.`}
+                {reward === "lnbits" && `${score} sats received through LNbits.`}
+                {reward === "failed" && "LNbits could not confirm the payment. Check your wallet before you retry."}
+              </p>
+              <Button onClick={() => setPhase("lobby")}>Play again</Button>
+              <Link className="ss-btn ss-btn-ghost" href="/lightning">
+                Open the wallet
+              </Link>
+              <Link className="ss-btn ss-btn-ghost" href="/">
+                Back home
+              </Link>
+            </div>
+          </section>
+        )}
+      </div>
     </main>
   );
 }

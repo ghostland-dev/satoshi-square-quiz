@@ -22,6 +22,8 @@ A live bitcoin quiz where the winners are paid in sats. A host opens a room, pla
 | --- | --- | --- |
 | ![Question with four colored answers](docs/screenshots/question.png) | ![Number of players who chose each answer](docs/screenshots/answer.png) | ![Podium with the prize of the winner](docs/screenshots/podium.png) |
 
+![Ranking page of the administration](docs/screenshots/admin.png)
+
 ## Try it in two minutes
 
 1. Open the [demo](https://ghostland-dev.github.io/satoshi-square-quiz/) and choose **Host a game**, then **Open the room**.
@@ -87,7 +89,6 @@ The game engine does not depend on sockets, the database or LNbits. The game ser
 - The demo stores its sats in your browser. Clearing the site data removes them.
 - Solo scores are computed in the browser, so solo rewards never use the prize wallet of the server.
 - A room lives in the memory of the game server and closes if the server restarts.
-- Parts of the admin area are still in French.
 
 ## Credits
 

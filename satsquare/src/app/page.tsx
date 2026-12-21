@@ -19,7 +19,7 @@ function Action({ href, children, ghost }: { href: string; children: React.React
 
 export default function Home() {
   return (
-    <main className="ss-shell survey-main">
+    <main className="ss-shell">
       <div className="home-tools">
         <WalletBadge />
         <SoundToggle />

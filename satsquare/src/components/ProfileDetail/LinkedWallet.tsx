@@ -86,7 +86,7 @@ export default function LinkedWallet() {
   return (
     <section className="ss-panel">
       <h2 className="ss-card-title">{wallet.name}</h2>
-      <p className="text-center text-2xl font-bold text-slate-800">{wallet.balance.toLocaleString("en")} sats</p>
+      <p className="text-center text-2xl font-bold">{wallet.balance.toLocaleString("en")} sats</p>
 
       <form
         className="wallet-form"

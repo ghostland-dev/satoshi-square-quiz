@@ -18,7 +18,7 @@ cp -r "$ROOT"/src/{assets,components,context,game,hooks,lib,types} "$WORK/src/"
 rm -rf "$WORK/src/lib/currentUser.ts" "$WORK/src/lib/wallet/server.ts"
 find "$WORK/src" -name '__tests__' -type d -prune -exec rm -rf {} +
 
-cp "$ROOT"/src/app/{page.tsx,layout.tsx,providers.tsx,globals.css,game.css,favicon.ico} "$WORK/src/app/"
+cp "$ROOT"/src/app/{page.tsx,layout.tsx,providers.tsx,globals.css,game.css,admin.css,favicon.ico} "$WORK/src/app/"
 for page in "${PAGES[@]}"; do cp -r "$ROOT/src/app/$page" "$WORK/src/app/"; done
 
 cp -r "$ROOT/public/sounds" "$WORK/public/"

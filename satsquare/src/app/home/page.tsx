@@ -43,7 +43,7 @@ export default function JoinRoom() {
   };
 
   return (
-    <main className="ss-shell survey-main">
+    <main className="ss-shell">
       <LogoHeader />
       <form className="ss-panel" onSubmit={submit}>
         <SatoshiOrb size={64} />

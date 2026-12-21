@@ -1,144 +1,69 @@
 "use client";
-import { FC, useEffect, useState } from "react";
-import Sidebar from "@/components/Sidebar/page";
-import Loader from "@/components/Loader";
-import { FaCalendarAlt } from "react-icons/fa";
-import PageHeader from "@/components/PageHeader/PageHeader";
+
+import CrudPage from "@/components/admin/CrudPage";
+import { YesNo, dateTime } from "@/components/admin/DataTable";
 import { Evenement } from "@/types/main-types/main";
-import EventSearchBar from "@/components/Event/EventSearchBar";
-import EventTable from "@/components/Event/EventTable";
-import EventModal from "@/components/Event/EventModal";
 
-const EventsPage: FC = () => {
-  const [events, setEvents] = useState<Evenement[]>([]);
-  const [initialEvents, setInitialEvents] = useState<Evenement[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [selectedEvent, setSelectedEvent] = useState<Evenement | null>(null);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
-  const [eventToDelete, setEventToDelete] = useState<Evenement | null>(null);
+/** Local time in the format of a datetime-local field. */
+function toInput(value: Date | string | undefined) {
+  if (!value) return "";
+  const time = new Date(value);
+  return new Date(time.getTime() - time.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
 
-  useEffect(() => {
-    fetchEvents();
-  }, []);
-
-  const fetchEvents = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch(`/api/events`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch events");
-      }
-      const data: Evenement[] = await response.json();
-      setEvents(data);
-      setInitialEvents(data); // Save the initial list for filtering
-    } catch (error: any) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSearch = (name: string) => {
-    if (name === "") {
-      setEvents(initialEvents); // Reset to initial list if search term is empty
-    } else {
-      const filteredEvents = initialEvents.filter((event) =>
-        event.nom.toLowerCase().includes(name.toLowerCase())
-      );
-      setEvents(filteredEvents);
-    }
-  };
-
-  const openModal = (event: Evenement | null = null) => {
-    setSelectedEvent(event);
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setSelectedEvent(null);
-  };
-
-  const openDeleteModal = (event: Evenement) => {
-    setEventToDelete(event);
-    setIsDeleteModalOpen(true);
-  };
-
-  const closeDeleteModal = () => {
-    setIsDeleteModalOpen(false);
-    setEventToDelete(null);
-  };
-
-  const handleDelete = async () => {
-    if (eventToDelete) {
-      await fetch(`/api/events/${eventToDelete.id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-      fetchEvents();
-      closeDeleteModal();
-    }
-  };
-
-  if (loading) return <Loader />;
-  if (error) return <p>Error: {error}</p>;
-
+export default function EventsPage() {
   return (
-    <div className="flex flex-row w-full min-h-screen">
-      <Sidebar />
-      <div className="bg-[#F3F3FF] w-full">
-        <div className="p-4 ml-[4em] bg-slate-50 rounded-lg shadow-md">
-          <PageHeader
-            title="Evenements"
-            icon={<FaCalendarAlt className="scale-[1.5]" color="#6D6B81" />}
-          />
-          <EventSearchBar onAdd={() => openModal()} onSearch={handleSearch} />
-          <EventTable
-            events={events}
-            onEdit={openModal}
-            onDelete={openDeleteModal}
-          />
-        </div>
-        {isModalOpen && (
-          <EventModal
-            event={selectedEvent}
-            isOpen={isModalOpen}
-            onClose={closeModal}
-            onSave={fetchEvents}
-          />
-        )}
-        {isDeleteModalOpen && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="p-6 bg-slate-50 rounded-lg shadow-lg text-slate-500">
-              <h2 className="mb-4 text-2xl">Confirmer la suppression</h2>
-              <p>
-                Êtes-vous sûr de vouloir supprimer l'événement "
-                {eventToDelete?.nom}" ?
-              </p>
-              <div className="flex justify-end mt-4 space-x-4">
-                <button
-                  onClick={closeDeleteModal}
-                  className="px-4 py-2 text-gray-700 bg-gray-300 rounded-md"
-                >
-                  Annuler
-                </button>
-                <button
-                  onClick={handleDelete}
-                  className="px-4 py-2 text-white bg-red-500 rounded-md"
-                >
-                  Supprimer
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+    <CrudPage<Evenement>
+      title="Events"
+      item="event"
+      endpoint="/api/events"
+      nameOf={(event) => event.nom}
+      deleteNote="Its donations and results are deleted too."
+      columns={[
+        { label: "Name", render: (event) => event.nom },
+        { label: "Description", render: (event) => event.description },
+        { label: "Starts", render: (event) => dateTime(event.commenceA) },
+        { label: "Ends", render: (event) => dateTime(event.termineA) },
+        { label: "Public", render: (event) => <YesNo value={event.estPublic} /> },
+      ]}
+      fields={() => [
+        { name: "nom", label: "Name" },
+        { name: "description", label: "Description", type: "textarea" },
+        { name: "commenceA", label: "Starts", type: "datetime-local", half: true },
+        { name: "termineA", label: "Ends", type: "datetime-local", half: true },
+        { name: "satMinimum", label: "Entry, in sats", type: "number", half: true },
+        { name: "recompenseJoueurs", label: "Players' share, in percent", type: "number", half: true },
+        { name: "donAssociation", label: "Association's share, in percent", type: "number", half: true },
+        { name: "donPlateforme", label: "Platform's share, in percent", type: "number", half: true },
+        { name: "estPublic", label: "Public", type: "checkbox", half: true },
+        { name: "estGratuit", label: "Free entry", type: "checkbox", half: true },
+      ]}
+      toForm={(event) => ({
+        nom: event?.nom ?? "",
+        description: event?.description ?? "",
+        commenceA: toInput(event?.commenceA),
+        termineA: toInput(event?.termineA),
+        satMinimum: event?.satMinimum ?? 0,
+        recompenseJoueurs: event?.recompenseJoueurs ?? 0,
+        donAssociation: event?.donAssociation ?? 0,
+        donPlateforme: event?.donPlateforme ?? 0,
+        estPublic: event?.estPublic ?? false,
+        estGratuit: event?.estGratuit ?? false,
+      })}
+      toPayload={(values) => {
+        const commenceA = new Date(values.commenceA);
+        const termineA = new Date(values.termineA);
+        if (termineA <= commenceA) throw new Error("The event must end after it starts.");
+        return {
+          ...values,
+          commenceA,
+          termineA,
+          satMinimum: Number(values.satMinimum),
+          recompenseJoueurs: Number(values.recompenseJoueurs),
+          donAssociation: Number(values.donAssociation),
+          donPlateforme: Number(values.donPlateforme),
+        };
+      }}
+    />
   );
-};
-
-export default EventsPage;
+}

@@ -1,445 +1,282 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import clsx from "clsx";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FaBox, FaPlus, FaCopy, FaTrash, FaTimes } from "react-icons/fa";
-import Image from "next/image";
 import { useSession } from "next-auth/react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { FaCopy, FaPlus, FaTrash } from "react-icons/fa";
+import Button from "@/components/Button";
+import Loader from "@/components/Loader";
+import AdminShell from "@/components/admin/AdminShell";
+import { readImage } from "@/components/admin/Fields";
+import Modal from "@/components/admin/Modal";
+import { tileFor } from "@/components/game/tiles";
 
 interface Question {
-  id: number;
   text: string;
   answers: string[];
-  correctAnswer: number | null;
-  imageUrl: string;
+  correct: number | null;
+  image: string;
 }
 
-interface UserDTO {
-  id: string;
-  email: string;
+const EMPTY: Question = { text: "", answers: ["", "", "", ""], correct: null, image: "" };
+
+/** First reason why a question cannot be saved. */
+function problemOf({ text, answers, correct }: Question) {
+  if (!text.trim()) return "has no text";
+  if (answers.filter((answer) => answer.trim()).length < 2) return "needs at least two answers";
+  if (correct === null || !answers[correct]?.trim()) return "has no right answer";
+  return null;
 }
 
-const QuizForm = ({ params }: { params: { id: string } }) => {
+/** Empty answers are left out, so the right answer may move up. */
+function toPayload({ text, answers, correct, image }: Question) {
+  const kept = answers.map((answer, index) => ({ answer: answer.trim(), index })).filter(({ answer }) => answer);
+  return {
+    question: text.trim(),
+    answers: kept.map(({ answer }) => answer),
+    solution: kept.findIndex(({ index }) => index === correct),
+    image,
+  };
+}
+
+export default function QuizEditor({ params: { id } }: { params: { id: string } }) {
+  const creating = id === "create";
   const router = useRouter();
-  const { id } = params;
   const { data: session } = useSession();
-  const [userData, setUserData] = useState<UserDTO | null>(null);
+  const email = session?.user?.email;
 
-  const [questions, setQuestions] = useState<Question[]>(
-    id === "create"
-      ? [
-          {
-            id: 1,
-            text: "",
-            answers: ["", "", "", ""],
-            correctAnswer: null,
-            imageUrl: "",
-          },
-        ]
-      : []
-  );
-
-  const [quizName, setQuizName] = useState("");
-  const [password, setPassword] = useState(""); // New state for password
-  const [selectedQuestion, setSelectedQuestion] = useState<number | null>(
-    id === "create" ? 1 : null
-  );
-  const [isLoading, setIsLoading] = useState(false);
+  const [loading, setLoading] = useState(!creating);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [questions, setQuestions] = useState<Question[]>([EMPTY]);
+  const [selected, setSelected] = useState(0);
 
   useEffect(() => {
-    const fetchUserData = async () => {
-      if (session?.user?.email) {
-        try {
-          const response = await fetch(
-            `/api/users?email=${session.user.email}`
-          );
-          if (!response.ok) {
-            throw new Error("Failed to fetch user data.");
-          }
-          const data: UserDTO = await response.json();
-          setUserData(data);
-        } catch (error: any) {
-          console.error(
-            "Erreur lors de la récupération des données utilisateur:",
-            error
-          );
-          toast.error(
-            "Erreur lors de la récupération des données utilisateur."
+    if (creating) return;
+    fetch(`/api/quizzes/${id}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((quiz) => {
+        setName(quiz.subject);
+        setPassword(quiz.password);
+        if (quiz.questions.length > 0) {
+          setQuestions(
+            quiz.questions.map((question: any) => ({
+              text: question.question,
+              answers: [...question.answers, "", "", "", ""].slice(0, Math.max(4, question.answers.length)),
+              correct: question.solution,
+              image: question.image || "",
+            }))
           );
         }
-      }
-    };
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
+  }, [creating, id]);
 
-    fetchUserData();
-  }, [session]);
+  const question = questions[selected];
+  const change = (part: Partial<Question>) =>
+    setQuestions((all) => all.map((item, index) => (index === selected ? { ...item, ...part } : item)));
 
-  useEffect(() => {
-    if (id !== "create") {
-      fetchQuiz(id);
-    }
-  }, [id]);
-
-  const fetchQuiz = async (quizId: string) => {
-    setIsLoading(true);
-    try {
-      const response = await fetch(`/api/quizzes/${quizId}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch quiz");
-      }
-      const quiz = await response.json();
-      setQuizName(quiz.subject);
-      setPassword(quiz.password); // Set the password if it exists
-      const loadedQuestions = quiz.questions.map((q: any, index: number) => ({
-        id: index + 1,
-        text: q.question,
-        answers: q.answers,
-        correctAnswer: q.solution,
-        imageUrl: q.image || "",
-      }));
-      setQuestions(loadedQuestions);
-      setSelectedQuestion(loadedQuestions[0]?.id || null);
-    } catch (error) {
-      console.error("Error fetching quiz:", error);
-    } finally {
-      setIsLoading(false);
-    }
+  const insert = (item: Question, at: number) => {
+    setQuestions([...questions.slice(0, at), item, ...questions.slice(at)]);
+    setSelected(at);
   };
 
-  const addQuestion = () => {
-    const newQuestion = {
-      id: questions.length + 1,
-      text: "",
-      answers: ["", "", "", ""],
-      correctAnswer: null,
-      imageUrl: "",
-    };
-    setQuestions([...questions, newQuestion]);
-    setSelectedQuestion(newQuestion.id);
-  };
-
-  const duplicateQuestion = (id: number) => {
-    const questionToDuplicate = questions.find((q) => q.id === id);
-    if (questionToDuplicate) {
-      const newQuestion = {
-        ...questionToDuplicate,
-        id: questions.length + 1,
-      };
-      setQuestions([...questions, newQuestion]);
-      setSelectedQuestion(newQuestion.id);
-    }
-  };
-
-  const deleteQuestion = (id: number) => {
-    if (questions.length > 1) {
-      const newQuestions = questions.filter((q) => q.id !== id);
-      setQuestions(newQuestions);
-      setSelectedQuestion(newQuestions[0].id);
-    } else {
-      alert("You must have at least one question.");
-    }
-  };
-
-  const handleQuizNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setQuizName(e.target.value);
-  };
-
-  const handleQuestionChange = (id: number, text: string) => {
-    setQuestions(questions.map((q) => (q.id === id ? { ...q, text } : q)));
-  };
-
-  const handleAnswerChange = (
-    questionId: number,
-    answerIndex: number,
-    text: string
-  ) => {
-    setQuestions(
-      questions.map((q) =>
-        q.id === questionId
-          ? {
-              ...q,
-              answers: q.answers.map((a, i) => (i === answerIndex ? text : a)),
-            }
-          : q
-      )
-    );
-  };
-
-  const handleCorrectAnswerChange = (
-    questionId: number,
-    answerIndex: number
-  ) => {
-    setQuestions(
-      questions.map((q) =>
-        q.id === questionId ? { ...q, correctAnswer: answerIndex } : q
-      )
-    );
-  };
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setQuestions(
-          questions.map((q) =>
-            q.id === selectedQuestion
-              ? { ...q, imageUrl: reader.result as string }
-              : q
-          )
-        );
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleImageRemove = (questionId: number) => {
-    setQuestions(
-      questions.map((q) => (q.id === questionId ? { ...q, imageUrl: "" } : q))
-    );
-  };
-
-  const handleSubmit = async () => {
-    setIsLoading(true);
-
-    if (!userData?.id) {
-      toast.error("User data not loaded yet.");
-      setIsLoading(false);
+  const save = async () => {
+    if (!name.trim() || !password) {
+      toast.error("Enter a title and a host password.");
       return;
     }
-
-    const payload = {
-      subject: quizName,
-      utilisateurId: userData.id,
-      password: password, // Include password in the payload
-      questions: questions.map((q) => ({
-        question: q.text,
-        answers: q.answers,
-        solution: q.correctAnswer,
-        image: q.imageUrl,
-      })),
-    };
-
+    const wrong = questions.findIndex(problemOf);
+    if (wrong !== -1) {
+      setSelected(wrong);
+      toast.error(`Question ${wrong + 1} ${problemOf(questions[wrong])}.`);
+      return;
+    }
+    setSaving(true);
     try {
-      const url = id === "create" ? `/api/quizzes` : `/api/quizzes/${id}`;
-      const method = id === "create" ? "POST" : "PUT";
-
-      const response = await fetch(url, {
-        method: method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
+      const body: Record<string, unknown> = { subject: name.trim(), password, questions: questions.map(toPayload) };
+      if (creating) {
+        const user = await fetch(`/api/users?email=${encodeURIComponent(email ?? "")}`);
+        if (!user.ok) throw new Error("Your account could not be loaded. Sign in again.");
+        body.utilisateurId = (await user.json()).id;
+      }
+      const response = await fetch(creating ? "/api/quizzes" : `/api/quizzes/${id}`, {
+        method: creating ? "POST" : "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
       });
-
-      if (!response.ok) {
-        throw new Error("Failed to save quiz");
-      }
-
+      if (!response.ok) throw new Error("The quiz could not be saved.");
+      toast.success("Quiz saved.");
       router.push("/quizzes");
-    } catch (error) {
-      console.error("Error saving quiz:", error);
-    } finally {
-      setIsLoading(false);
+    } catch (error: any) {
+      toast.error(error.message);
+      setSaving(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (id && id !== "create") {
-      try {
-        const response = await fetch(`/api/quizzes/${id}`, {
-          method: "DELETE",
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to delete quiz");
-        }
-
-        router.push("/quizzes");
-      } catch (error) {
-        console.error("Error deleting quiz:", error);
-      }
-    }
-  };
+  const title = creating ? "New quiz" : "Edit the quiz";
+  if (loading || failed) {
+    return <AdminShell title={title}>{loading ? <Loader /> : <p>This quiz could not be loaded.</p>}</AdminShell>;
+  }
 
   return (
-    <div className="w-full min-h-screen flex items-start justify-center bg-[#ecedf0]">
-      <div className="flex w-full min-h-screen">
-        <div className="w-5/6 min-h-screen">
-          <div className="w-full rounded-md bg-primary p-7 h-50">
-            <div className="flex items-center justify-end gap-3">
-              <input
-                type="text"
-                value={quizName}
-                onChange={handleQuizNameChange}
-                placeholder="Nom du Quiz"
-                className="font-bold text-left border border-none rounded-lg px-4 py-2 w-full bg-transparent text-white "
-              />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mot de passe"
-                className="font-bold text-left border border-none rounded-lg px-4 py-2 w-full bg-transparent text-white "
-              />
-              <a
-                href="/quizzes"
-                className="px-4 py-2 mt-2 text-white bg-gray-500 rounded-lg"
-              >
-                Annuler
-              </a>
-              <button
-                className="px-4 py-2 mt-2 text-white bg-orange-500 rounded-lg"
-                onClick={handleSubmit}
-                disabled={isLoading}
-              >
-                {isLoading ? "Enregistrement..." : "Enregistrer"}
-              </button>
-              {id && (
+    <AdminShell
+      title={title}
+      actions={
+        <>
+          <Link className="ss-btn ss-btn-ghost on-dark" href="/quizzes">
+            Cancel
+          </Link>
+          {!creating && (
+            <Button ghost className="on-dark" onClick={() => setDeleting(true)}>
+              Delete
+            </Button>
+          )}
+          <Button onClick={save} disabled={saving}>
+            {saving ? "Saving..." : "Save"}
+          </Button>
+        </>
+      }
+    >
+      <section className="ss-panel">
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="ss-field">
+            Title
+            <input className="ss-input" value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <label className="ss-field">
+            Host password
+            <input
+              type="password"
+              autoComplete="new-password"
+              className="ss-input"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+        </div>
+      </section>
+
+      <div className="editor">
+        <nav className="editor-list" aria-label="Questions">
+          <ol>
+            {questions.map((item, index) => (
+              <li key={index}>
                 <button
-                  className="px-4 py-2 mt-2 text-white bg-red-500 rounded-lg"
-                  onClick={handleDelete}
-                  disabled={isLoading}
+                  type="button"
+                  className="editor-item"
+                  aria-current={index === selected}
+                  onClick={() => setSelected(index)}
                 >
-                  Supprimer
+                  <strong>Question {index + 1}</strong>
+                  <span>{item.text || "No text yet"}</span>
                 </button>
-              )}
-            </div>
-          </div>
-          <div className="bg-[#EBEBF8] shadow-md rounded-lg p-8 my-8">
-            <div className="bg-[#4960d8] p-8 rounded-md flex flex-col items-center justify-center gap-3">
-              <input
-                type="text"
-                value={questions.find((q) => q.id === selectedQuestion)?.text}
-                onChange={(e) =>
-                  handleQuestionChange(selectedQuestion!, e.target.value)
-                }
-                placeholder="Une question dans un sujet de votre choix ?"
-                className="w-5/6 p-4 text-xl font-bold text-center border border-gray-300 rounded-lg"
-              />
-              {!questions.find((q) => q.id === selectedQuestion)?.imageUrl && (
-                <div className="relative flex flex-col items-center justify-center gap-3 mt-4 bg-slate-50 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer w-fit p-11">
-                  <input
-                    type="file"
-                    onChange={handleImageUpload}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  />
-                  <span className="text-[#8f97a5] font-bold">
-                    Insère un contenu multimédia
-                  </span>
-                  <FaPlus className="scale-[200%] text-slate-400" />
-                </div>
-              )}
-              {questions.find((q) => q.id === selectedQuestion)?.imageUrl && (
-                <div className="relative mt-4">
-                  <Image
-                    src={
-                      questions.find((q) => q.id === selectedQuestion)
-                        ?.imageUrl ?? ""
-                    }
-                    alt="Uploaded content"
-                    width={500}
-                    height={300}
-                    className="object-contain w-full h-auto rounded-md max-h-64"
-                  />
-
-                  <button
-                    onClick={() => handleImageRemove(selectedQuestion!)}
-                    className="absolute p-2 text-white bg-red-500 rounded-full top-2 right-2"
-                  >
-                    <FaTimes />
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-6 my-6">
-              {questions
-                .find((q) => q.id === selectedQuestion)
-                ?.answers.map((answer, index) => {
-                  const correctAnswerIndex = questions.find(
-                    (q) => q.id === selectedQuestion
-                  )?.correctAnswer;
-                  const isCorrectAnswer = correctAnswerIndex === index;
-
-                  return (
-                    <div
-                      key={index}
-                      onClick={() =>
-                        handleCorrectAnswerChange(selectedQuestion!, index)
-                      }
-                      className={`flex items-center cursor-pointer bg-[#FCFCFC] p-8 shadow-md rounded-md ${
-                        isCorrectAnswer ? "border-4 border-green-400" : ""
-                      } hover:border-green-300`}
-                    >
-                      <FaBox className="scale-[200%] text-slate-500 mr-4" />
-                      <input
-                        type="text"
-                        value={answer}
-                        onChange={(e) =>
-                          handleAnswerChange(
-                            selectedQuestion!,
-                            index,
-                            e.target.value
-                          )
-                        }
-                        placeholder={`Ajoute une réponse ${index + 1} ${
-                          index < 2 ? "(requis)" : "(facultatif)"
-                        }`}
-                        className="w-full px-4 py-2 bg-transparent border border-gray-300 rounded-lg"
-                        onClick={(e) => e.stopPropagation()} // Prevent div click event when typing
-                      />
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
-        </div>
-        <div className="w-1/6 p-4 ml-4 rounded-md bg-primary overflow-y-auto min-w-48 h-full max-h-screen">
-          <div>
-            {questions.map((question, index) => (
-              <div
-                key={index}
-                onClick={() => setSelectedQuestion(question.id)}
-                className={`cursor-pointer p-6 rounded-lg mb-2 ${
-                  selectedQuestion === question.id
-                    ? "bg-action hover:bg-slate-200 hover:text-[#ffffff] font-bold text-[#6C7584]"
-                    : "bg-[#ffffff] hover:bg-opacity-100 font-bold text-[#808794]"
-                }`}
-              >
-                <p className="py-2"># Question 0{index + 1}</p>
-                <div className="flex flex-row justify-between">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      duplicateQuestion(question.id);
-                    }}
-                    className="p-2 text-gray-500 rounded-full bg-slate-300"
-                  >
-                    <FaCopy />
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteQuestion(question.id);
-                    }}
-                    className="p-2 text-gray-500 rounded-full bg-slate-300"
-                  >
-                    <FaTrash />
-                  </button>
-                </div>
-              </div>
+              </li>
             ))}
-          </div>
-          <button
-            onClick={addQuestion}
-            className="flex flex-col items-center justify-center w-full gap-3 p-8 mb-2 bg-slate-50 rounded-lg shadow-md bg-opacity-80"
-          >
-            <span className="font-bold text-slate-400">Nouvelle question</span>
-            <FaPlus className="scale-[150%] text-slate-400" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
+          </ol>
+          <Button ghost className="on-dark" onClick={() => insert(EMPTY, questions.length)}>
+            <FaPlus aria-hidden /> Add a question
+          </Button>
+        </nav>
 
-export default QuizForm;
+        <section className="ss-panel">
+          <label className="ss-field">
+            Question {selected + 1}
+            <input
+              className="ss-input"
+              placeholder="For example, who wrote the bitcoin white paper?"
+              value={question.text}
+              onChange={(event) => change({ text: event.target.value })}
+            />
+          </label>
+
+          <fieldset className="editor-answers">
+            <legend className="sr-only">Answers</legend>
+            {question.answers.map((answer, index) => {
+              const { Icon, className } = tileFor(index);
+              const right = question.correct === index;
+              return (
+                <div key={index} className={clsx("editor-answer", className, right && "is-right")}>
+                  <div>
+                    <Icon />
+                    <input
+                      className="ss-input"
+                      aria-label={`Answer ${index + 1}`}
+                      placeholder={index < 2 ? `Answer ${index + 1}` : `Answer ${index + 1}, optional`}
+                      value={answer}
+                      onChange={(event) =>
+                        change({ answers: question.answers.map((old, i) => (i === index ? event.target.value : old)) })
+                      }
+                    />
+                  </div>
+                  <label className="ss-check">
+                    <input type="radio" name="correct" checked={right} onChange={() => change({ correct: index })} />
+                    Right answer
+                  </label>
+                </div>
+              );
+            })}
+          </fieldset>
+
+          <label className="ss-field">
+            Image, optional
+            <input
+              key={`${selected}-${question.image.length}`}
+              type="file"
+              accept="image/*"
+              onChange={(event) => readImage(event.target.files?.[0], (image) => change({ image }), toast.error)}
+            />
+          </label>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {question.image && <img className="ss-preview" src={question.image} alt="Preview" />}
+
+          <div className="editor-tools">
+            {question.image && (
+              <Button ghost onClick={() => change({ image: "" })}>
+                Remove the image
+              </Button>
+            )}
+            <Button ghost onClick={() => insert(question, selected + 1)}>
+              <FaCopy aria-hidden /> Duplicate
+            </Button>
+            <Button
+              ghost
+              disabled={questions.length === 1}
+              onClick={() => {
+                setQuestions(questions.filter((_, index) => index !== selected));
+                setSelected(Math.max(0, selected - 1));
+              }}
+            >
+              <FaTrash aria-hidden /> Remove the question
+            </Button>
+          </div>
+        </section>
+      </div>
+
+      {deleting && (
+        <Modal
+          title="Delete this quiz?"
+          submitLabel="Delete"
+          danger
+          onClose={() => setDeleting(false)}
+          onSubmit={async () => {
+            const response = await fetch(`/api/quizzes/${id}`, { method: "DELETE" });
+            if (!response.ok) throw new Error("The quiz could not be deleted.");
+            router.push("/quizzes");
+          }}
+        >
+          <p>
+            <strong>{name}</strong> and its questions will be deleted for good.
+          </p>
+        </Modal>
+      )}
+    </AdminShell>
+  );
+}

@@ -42,7 +42,7 @@ export default function SignIn() {
   };
 
   return (
-    <main className="ss-shell survey-main">
+    <main className="ss-shell">
       <form className="ss-panel" onSubmit={handleSignIn}>
         <SatoshiOrb size={72} />
         <p className="ss-card-title">Sign in</p>
