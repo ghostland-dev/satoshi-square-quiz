@@ -1,24 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
-import prisma from '@/db/prisma';
+import { NextResponse } from "next/server";
+import prisma from "@/db/prisma";
+import { currentUser } from "@/lib/currentUser";
+import { fail } from "@/lib/wallet/server";
 
-export async function POST(req: NextRequest) {
+/** Removes the wallet linked to the signed-in user. */
+export async function POST() {
   try {
-    const { userId } = await req.json();
-
-    // Check if userId is provided
-    if (!userId) {
-      return NextResponse.json({ message: 'User ID is required' }, { status: 400 });
-    }
-
-    // Update the user's walletId to null in the database
-    await prisma.utilisateur.update({
-      where: { id: userId },
-      data: { walletId: null },
-    });
-
-    return NextResponse.json({ message: 'Wallet disassociated successfully' }, { status: 200 });
+    const user = await currentUser();
+    if (!user) return fail("Sign in first.", 401);
+    await prisma.utilisateur.update({ where: { id: user.id }, data: { walletId: null, balance: null } });
+    return NextResponse.json({ message: "Wallet unlinked." });
   } catch (error) {
-    console.error('Error disassociating wallet:', error);
-    return NextResponse.json({ message: 'Failed to disassociate wallet' }, { status: 500 });
+    console.error("Unlinking the wallet failed:", error);
+    return fail("The wallet could not be unlinked.", 500);
   }
 }

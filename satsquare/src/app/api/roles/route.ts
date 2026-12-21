@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/prisma";
 
+export const dynamic = "force-dynamic";
+
 // GET: Récupérer tous les roles ou rechercher par nom
 export async function GET(req: NextRequest) {
   try {

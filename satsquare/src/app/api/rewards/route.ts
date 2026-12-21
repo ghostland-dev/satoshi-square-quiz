@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/prisma";
 import { RewardDTO } from "@/types/rewardDTO";
 
+export const dynamic = "force-dynamic";
+
 // GET: Récupérer les récompenses
 export async function GET(req: NextRequest) {
   try {

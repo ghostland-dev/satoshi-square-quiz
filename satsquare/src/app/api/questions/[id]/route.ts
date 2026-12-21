@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/prisma";
 
+export const dynamic = "force-dynamic";
+
 // GET: Retrieve a question by id or all questions if no id is provided
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);

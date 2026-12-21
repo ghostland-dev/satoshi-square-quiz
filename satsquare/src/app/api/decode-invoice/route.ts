@@ -1,23 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import axios from 'axios';
+import { NextRequest, NextResponse } from "next/server";
+import { currentUser } from "@/lib/currentUser";
+import { fail, lnbits, lnbitsFailure } from "@/lib/wallet/server";
 
 export async function POST(req: NextRequest) {
   try {
-    const { invoice } = await req.json();
-
-    const response = await axios.post('https://lightning.ismail-mouyahada.com/api/v1/payments/decode', {
-      data: invoice,
-    }, {
-      headers: {
-        'X-Api-Key': process.env.LNBITS_INVOICE_KEY || 'c0081b6f59d749c1984a916afddec8c1',
-        'Content-Type': 'application/json',
-      },
-    });
-
-    const decodedInvoice = response.data;
-    return NextResponse.json(decodedInvoice, { status: 200 });
-  } catch (error: any) {
-    console.error('Error decoding invoice:', error.message || error);
-    return NextResponse.json({ error: 'Failed to decode invoice' }, { status: 500 });
+    if (!(await currentUser())) return fail("Sign in first.", 401);
+    const { invoice } = await req.json().catch(() => ({}));
+    if (typeof invoice !== "string" || !invoice.trim()) return fail("Paste an invoice.", 400);
+    return NextResponse.json(await lnbits().decode(invoice.trim()));
+  } catch (error) {
+    return lnbitsFailure(error);
   }
 }

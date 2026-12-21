@@ -1,0 +1,16 @@
+# Local LNbits for tests. FakeWallet moves sats between the wallets of this
+# server only, so nothing touches the Lightning Network.
+services:
+  lnbits:
+    image: lnbits/lnbits:latest
+    ports:
+      - "127.0.0.1:5055:5000"
+    environment:
+      HOST: 0.0.0.0
+      LNBITS_ADMIN_UI: "true"
+      LNBITS_BACKEND_WALLET_CLASS: FakeWallet
+    volumes:
+      - lnbits_data:/app/data
+
+volumes:
+  lnbits_data:

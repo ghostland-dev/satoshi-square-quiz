@@ -5,11 +5,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build ",
-    "start": "next start ",
-    "seed": "ts-node prisma/seed.ts",
-    "build-socket": "tsc ./socket/*",
-    "socket": "node ./socket/index.js",
+    "build": "next build",
+    "start": "next start",
+    "seed": "prisma db seed",
+    "socket": "tsx socket/index.ts",
     "all": "concurrently --kill-others  \"npm run start \" \"npm run socket\"",
     "all-dev": "concurrently --kill-others \"npm run dev\" \"npm run socket\" ",
     "lint": "next lint",
@@ -19,7 +18,10 @@
     "test:watch": "jest --watch",
     "test:e2e": "npm run build && start-server-and-test start http://localhost:3000 test:e2e:run",
     "test:e2e:run": "npx cypress run",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "typecheck": "tsc --noEmit",
+    "lnbits": "docker compose -f docker-compose.lnbits.yml up -d && node scripts/lnbits-dev.mjs",
+    "build:pages": "bash scripts/build-pages.sh"
   },
   "dependencies": {
     "@emotion/cache": "^11.11.0",
@@ -30,7 +32,6 @@
     "@prisma/client": "^5.14.0",
     "@vercel/kv": "^2.0.0",
     "bcrypt": "^5.1.1",
-    "bech32": "^2.0.0",
     "buffer": "^6.0.3",
     "clsx": "^2.1.1",
     "crypto": "^1.0.1",
@@ -40,11 +41,9 @@
     "html2canvas": "^1.4.1",
     "ioredis": "^5.4.1",
     "jest-environment-jsdom": "^29.7.0",
-    "lnurl": "^0.27.0",
     "lodash.debounce": "^4.0.8",
     "next": "14.2.3",
     "next-auth": "^4.24.7",
-    "next-qrcode": "^2.5.1",
     "prisma": "^5.14.0",
     "qrcode.react": "^3.1.0",
     "react": "^18.3.1",
@@ -54,12 +53,11 @@
     "react-hot-toast": "^2.4.1",
     "react-icons": "^5.2.1",
     "react-select": "^5.8.0",
-    "secp256k1": "^5.0.0",
     "sharp": "^0.33.4",
     "socket.io": "^4.7.5",
     "socket.io-client": "^4.7.5",
     "styled-components": "^6.1.11",
-    "use-sound": "^4.0.1",
+    "tsx": "^4.23.16",
     "yup": "^1.4.0"
   },
   "devDependencies": {
@@ -75,7 +73,6 @@
     "@types/node": "^20.14.8",
     "@types/react": "^18.3.3",
     "@types/react-datepicker": "^6.2.0",
-    "@types/secp256k1": "^4.0.6",
     "@types/socket.io": "^3.0.2",
     "@types/socket.io-client": "^3.0.0",
     "autoprefixer": "^10.4.19",
@@ -97,6 +94,6 @@
     "whatwg-fetch": "^3.6.20"
   },
   "prisma": {
-    "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts"
   }
 }
