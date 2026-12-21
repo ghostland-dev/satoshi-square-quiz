@@ -40,7 +40,7 @@ Players open **Lightning wallet**, enter the address and an invoice key, then cl
 3. Open **Pay prizes from a second wallet** and enter the admin key of the prize wallet.
 4. Choose **Remember the keys in this browser**, because the host and the player use separate tabs.
 
-Rooms and solo rounds in this browser are now paid by your local LNbits. Your browser may ask for permission to reach a server on your computer.
+Rooms and solo rounds in this browser are now paid by your local LNbits. Chrome asks for permission before a public site can reach a server on your computer. Choose **Allow**, then select **Connect** again if the first try timed out.
 
 To stop the server, run `docker compose -f docker-compose.lnbits.yml down`. Add `-v` to delete its wallets too.
 

@@ -106,7 +106,10 @@ export class LnbitsClient {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
-      throw new LnbitsError("LNbits did not answer. Check the address and your connection.", 0, false);
+      const hint = /\/\/(localhost|127\.0\.0\.1|\[::1\])/.test(this.url)
+        ? "Check that it is running, and allow this site to reach your computer if the browser asks."
+        : "Check the address and your connection.";
+      throw new LnbitsError(`LNbits did not answer. ${hint}`, 0, false);
     }
     const data = await response.json().catch(() => null);
     if (!response.ok || data === null) {
