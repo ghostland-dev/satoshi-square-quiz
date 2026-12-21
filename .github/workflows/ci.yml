@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, new-features]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: satsquare
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task:
+          - npm run typecheck
+          - npm run lint
+          - npm test
+          - npm run build:pages
+    env:
+      CYPRESS_INSTALL_BINARY: "0"
+      PUPPETEER_SKIP_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: satsquare/package-lock.json
+      - run: npm ci
+      - run: ${{ matrix.task }}
