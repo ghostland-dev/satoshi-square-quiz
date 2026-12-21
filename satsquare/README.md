@@ -1,19 +1,16 @@
 # Sat Square app
 
-The Next.js code lives here: player join, host manager, admin dashboard, Lightning, API routes, socket server, and the solo practice round.
-
-```bash
-npm install
-npm run all-dev
-```
+The Next.js app, the game server and the static demo. The [main README](../README.md) covers the installation.
 
 | Route | Role |
 | --- | --- |
-| `/` | Home: join, solo, Lightning, auth, manager, admin |
-| `/home` | Player join |
-| `/manager` | Host session manager |
-| `/dashboard` | Admin dashboard |
-| `/jouer` | Solo practice with sounds |
-| `/lightning` | Lightning wallet |
+| `/` | Home |
+| `/manager` | Host a game |
+| `/home` | Join a room |
+| `/game` | Player screen |
+| `/jouer` | Solo round |
+| `/lightning` | Wallet |
+| `/profile` | Account and linked LNbits wallet |
+| `/dashboard` | Administration |
 
-Live rooms need `npm run socket` and PostgreSQL. Solo practice does not.
+More details in [architecture](../docs/architecture.md) and [LNbits setup](../docs/lnbits.md).

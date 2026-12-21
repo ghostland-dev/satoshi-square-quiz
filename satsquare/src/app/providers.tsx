@@ -1,30 +1,23 @@
-"use client"; // Directive pour indiquer que ce fichier est un composant client
+"use client";
 
-import { SessionProvider } from "next-auth/react";
-import { SocketContextProvider } from "@/context/socket";
-import { PlayerContextProvider } from "@/context/player";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
+import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
+import { PlayerContextProvider } from "@/context/player";
+import { SocketContextProvider } from "@/context/socket";
+import { STATIC_DEMO } from "@/lib/env";
 
-const Providers = ({
-  children,
-  session,
-}: {
-  children: React.ReactNode;
-  session: any;
-}) => {
-  return (
-    <SessionProvider session={session}>
-      <SocketContextProvider>
-        <PlayerContextProvider>
-          <AppRouterCacheProvider>
-            {children}
-            <Toaster />
-          </AppRouterCacheProvider>
-        </PlayerContextProvider>
-      </SocketContextProvider>
-    </SessionProvider>
+export default function Providers({ children }: { children: React.ReactNode }) {
+  const game = (
+    <SocketContextProvider>
+      <PlayerContextProvider>
+        <AppRouterCacheProvider>
+          {children}
+          <Toaster position="bottom-center" />
+        </AppRouterCacheProvider>
+      </PlayerContextProvider>
+    </SocketContextProvider>
   );
-};
-
-export default Providers;
+  // The static demo has no authentication server to ask for a session.
+  return STATIC_DEMO ? game : <SessionProvider>{game}</SessionProvider>;
+}

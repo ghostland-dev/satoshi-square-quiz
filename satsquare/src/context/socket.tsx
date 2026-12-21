@@ -1,26 +1,34 @@
-"use client"
-import { WEBSOCKET_URL } from "@/constants/db";
-import { createContext, useContext, useState } from "react";
-import React from "react";
-import { io, Socket } from "socket.io-client";
- 
-// Définir le type pour le socket
-export const socket: Socket = io(WEBSOCKET_URL || "", {
-  path: "/ws/",
-  // addTrailingSlash: false,
-  transports: ["websocket"],
-});
+"use client";
 
-export const SocketContext = createContext<Socket | null>(null);
+import React, { createContext, useContext, useState } from "react";
+import { io } from "socket.io-client";
+import { LocalGameSocket } from "@/game/localSocket";
+import type { GameSocket } from "@/game/types";
+import { STATIC_DEMO } from "@/lib/env";
 
-export const SocketContextProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const SocketContext = createContext<GameSocket | null>(null);
+
+const idleSocket: GameSocket = { on: () => {}, off: () => {}, emit: () => {} };
+let shared: GameSocket | null = null;
+
+function connect(): GameSocket {
+  if (typeof window === "undefined") return idleSocket;
+  shared ??= STATIC_DEMO
+    ? new LocalGameSocket()
+    : io(process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5157", {
+        path: "/ws/",
+        transports: ["websocket"],
+      });
+  return shared;
+}
+
+export function SocketContextProvider({ children }: { children: React.ReactNode }) {
+  const [socket] = useState(connect);
   return <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>;
-};
+}
 
-export function useSocketContext(): { socket: Socket } {
-  const context = useContext(SocketContext);
-  if (!context) {
-    throw new Error("useSocketContext must be used inside a SocketContextProvider");
-  }
-  return { socket: context };
+export function useSocketContext(): { socket: GameSocket } {
+  const socket = useContext(SocketContext);
+  if (!socket) throw new Error("useSocketContext must be used inside a SocketContextProvider");
+  return { socket };
 }

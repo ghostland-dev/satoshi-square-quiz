@@ -1,189 +1,85 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useQRCode } from "next-qrcode";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import toast from "react-hot-toast";
+import Button from "@/components/Button";
+import GameScreen from "@/components/game/GameScreen";
+import GameShell from "@/components/game/GameShell";
+import HostSetup from "@/components/game/HostSetup";
+import Lobby from "@/components/game/Lobby";
+import LogoHeader from "@/components/LogoHeader/LogoHeader";
 import { useSocketContext } from "@/context/socket";
-import GameWrapper from "@/components/game/GameWrapper/page";
-import ManagerPassword from "@/components/ManagerPassword";
-import { GAME_STATES, GAME_STATE_COMPONENTS_MANAGER } from "../constants/db";
+import type { GameStatus, PublicPlayer, RoomInfo } from "@/game/types";
+import { useSocketEvent } from "@/hooks/useSocketEvent";
 
-interface GameStatus {
-  name: string;
-  data: any;
-  question: any;
-}
+/** What the host's main button does on each screen. */
+const ACTIONS: Partial<Record<GameStatus["name"], { label: string; event: string }>> = {
+  SHOW_ROOM: { label: "Start the game", event: "manager:startGame" },
+  SHOW_QUESTION: { label: "Show the answers", event: "manager:abortQuiz" },
+  SELECT_ANSWER: { label: "End the question", event: "manager:abortQuiz" },
+  SHOW_RESPONSES: { label: "Next", event: "manager:showLeaderboard" },
+  SHOW_LEADERBOARD: { label: "Next question", event: "manager:nextQuestion" },
+};
+
+const LOBBY: GameStatus = { name: "SHOW_ROOM", data: null };
 
 export default function Manager() {
-  const { Canvas } = useQRCode();
   const { socket } = useSocketContext();
-  const [nextText, setNextText] = useState("Commencer");
-  const [state, setState] = useState(GAME_STATES);
-  const [inviteCode, setInviteCode] = useState<string | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
+  const router = useRouter();
+  const [room, setRoom] = useState<RoomInfo | null>(null);
+  const [players, setPlayers] = useState<PublicPlayer[]>([]);
+  const [status, setStatus] = useState<GameStatus>(LOBBY);
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  useSocketEvent<RoomInfo>("manager:roomCreated", (info) => {
+    setPlayers([]);
+    setStatus(LOBBY);
+    setRoom(info);
+  });
+  useSocketEvent<PublicPlayer[]>("manager:players", setPlayers);
+  useSocketEvent<GameStatus>("game:status", setStatus);
+  useSocketEvent<string>("game:errorMessage", (message) => room && toast.error(message));
+  useSocketEvent("disconnect", () => {
+    if (!room) return;
+    toast.error("The connection to the game server was lost.");
+    setRoom(null);
+  });
 
-  useEffect(() => {
-    if (isMounted) {
-      const savedState = localStorage.getItem("gameState");
-      const savedInviteCode = localStorage.getItem("inviteCode");
-
-      if (savedState) {
-        setState(JSON.parse(savedState));
-      }
-      if (savedInviteCode) {
-        setInviteCode(savedInviteCode);
-      }
-    }
-  }, [isMounted]);
-
-  useEffect(() => {
-    const handleGameStatus = (status: GameStatus) => {
-      if (!status || !status.name) {
-        console.error("Invalid status received:", status);
-        return;
-      }
-
-      console.log("Received game status:", status); // Debugging log
-      setState((prevState) => {
-        const newState = {
-          ...prevState,
-          status: {
-            ...prevState.status,
-            name: status.name,
-            data: status.data,
-          },
-          question: {
-            ...prevState.question,
-            current: status.question,
-          },
-        };
-        if (typeof window !== "undefined") {
-          localStorage.setItem("gameState", JSON.stringify(newState));
-        }
-        return newState;
-      });
-    };
-
-    const handleInviteCode = (roomInvite: string) => {
-      console.log("Received invite code:", roomInvite); // Debugging log
-      setInviteCode(roomInvite);
-      if (typeof window !== "undefined") {
-        localStorage.setItem("inviteCode", roomInvite);
-      }
-
-      setState((prevState) => {
-        const newState = {
-          ...prevState,
-          created: true,
-          status: {
-            ...prevState.status,
-            data: {
-              ...prevState.status.data,
-              inviteCode: roomInvite,
-            },
-          },
-        };
-        if (typeof window !== "undefined") {
-          localStorage.setItem("gameState", JSON.stringify(newState));
-        }
-        return newState;
-      });
-    };
-
-    socket.on("game:status", handleGameStatus);
-    socket.on("manager:inviteCode", handleInviteCode);
-
-    return () => {
-      socket.off("game:status", handleGameStatus);
-      socket.off("manager:inviteCode", handleInviteCode);
-    };
-  }, [socket]);
-
-  const handleCreate = () => {
-    socket.emit("manager:createRoom");
+  const close = () => {
+    socket.emit("manager:closeRoom");
+    setRoom(null);
   };
 
-  const handleSkip = () => {
-    setNextText("Suivant");
+  if (!room) {
+    return (
+      <main className="ss-shell survey-main">
+        <LogoHeader />
+        <HostSetup />
+      </main>
+    );
+  }
 
-    switch (state.status.name) {
-      case "SHOW_ROOM":
-        socket.emit("manager:startGame");
-        break;
-      case "SELECT_ANSWER":
-        socket.emit("manager:abortQuiz");
-        break;
-      case "SHOW_RESPONSES":
-        socket.emit("manager:showLeaderboard");
-        break;
-      case "SHOW_LEADERBOARD":
-        socket.emit("manager:nextQuestion");
-        break;
-      default:
-        console.log("No matching case for state:", state.status.name);
-        socket.emit("manager:startGame");
-    }
-  };
-
-  const handleLogout = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("gameState");
-      localStorage.removeItem("inviteCode");
-    }
-    setState({
-      ...GAME_STATES,
-      status: {
-        ...GAME_STATES.status,
-        name: "SHOW_ROOM",
-      },
-    });
-    setInviteCode(null);
-  };
-
+  const action = ACTIONS[status.name];
+  const inLobby = status.name === "SHOW_ROOM";
   return (
-    <>
-      {!state.created ? (
-        <div>
-          <ManagerPassword />
-        </div>
-      ) : (
-        <GameWrapper textNext={nextText} onNext={handleSkip} manager>
-          {state.status.name === "SHOW_ROOM" && (
-            <div className="flex flex-col items-center justify-center">
-              <div className="flex justify-center items-center bg-primary p-8 my-2 rounded-md">
-                <Canvas
-                  text={inviteCode || ""}
-                  options={{
-                    type: "image/jpeg",
-                    quality: 0.3,
-                    errorCorrectionLevel: "M",
-                    margin: 0,
-                    scale: 4,
-                    width: 200,
-                    color: {
-                      light: "#3037ce",
-                      dark: "#ffffffff",
-                    },
-                  }}
-                />
-              </div>
-              <h3 className="text-2xl font-bold text-center text-slate-500 mb-4 bg-action p-8 rounded-md ">
-                Room ID: {inviteCode}
-              </h3>
-            </div>
-          )}
-          {GAME_STATE_COMPONENTS_MANAGER[state.status.name] &&
-            React.createElement(
-              GAME_STATE_COMPONENTS_MANAGER[state.status.name],
-              {
-                data: state.status.data,
-              }
-            )}
-        </GameWrapper>
-      )}
-    </>
+    <GameShell
+      code={room.code}
+      leaveLabel="Close the room"
+      onLeave={() => {
+        close();
+        router.push("/");
+      }}
+      action={
+        action ? (
+          <Button disabled={inLobby && players.length === 0} onClick={() => socket.emit(action.event)}>
+            {action.label}
+          </Button>
+        ) : (
+          status.name === "FINISH" && <Button onClick={close}>New game</Button>
+        )
+      }
+    >
+      {inLobby ? <Lobby room={room} players={players} /> : <GameScreen key={status.name} status={status} host />}
+    </GameShell>
   );
 }

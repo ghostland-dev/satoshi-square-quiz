@@ -5,7 +5,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import SatoshiOrb from "@/components/SatoshiOrb";
-import { useUiSound } from "@/hooks/useUiSound";
+import { audio } from "@/lib/audio";
 
 export default function SignUp() {
   const router = useRouter();
@@ -13,11 +13,10 @@ export default function SignUp() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const { click } = useUiSound();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    click();
+    audio.play("click");
     setBusy(true);
     try {
       const response = await fetch("/api/users", {
@@ -68,12 +67,12 @@ export default function SignUp() {
           required
         />
         <button type="submit" className="ss-btn" disabled={busy}>
-          {busy ? "Creating…" : "Create account"}
+          {busy ? "Creating..." : "Create account"}
         </button>
-        <Link href="/auth/signin" className="ss-btn ss-btn-ghost" onClick={() => click()}>
+        <Link href="/auth/signin" className="ss-btn ss-btn-ghost" onClick={() => audio.play("click")}>
           Already have an account
         </Link>
-        <Link href="/" className="ss-btn ss-btn-ghost" onClick={() => click()}>
+        <Link href="/" className="ss-btn ss-btn-ghost" onClick={() => audio.play("click")}>
           Back home
         </Link>
       </form>

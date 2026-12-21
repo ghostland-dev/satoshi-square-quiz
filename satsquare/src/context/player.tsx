@@ -1,54 +1,38 @@
-"use client"
-import React from "react"
-import { createContext, useContext, useReducer } from "react"
-export const PlayerContext = createContext({
-  player: null
-})
+"use client";
 
-export function playerReducer(state:any, action:any) {
-  switch (action.type) {
-    case "JOIN":
-      return { player: { ...state.player, room: action.payload } }
-    case "LOGIN":
-      return {
-        player: {
-          ...state.player,
-          username: action.payload,
-          points: 0,
-        },
-      }
-    case "UPDATE":
-      return { player: { ...state.player, ...action.payload } }
-    case "LOGOUT":
-      return { player: null }
-    default:
-      return state
-  }
+import React, { createContext, useContext, useMemo, useState } from "react";
+
+export interface CurrentPlayer {
+  room: string;
+  username?: string;
+  points: number;
 }
 
-export const PlayerContextProvider = ({ children }:any) => {
-  const [state, dispatch] = useReducer(playerReducer, {
-    player: null,
-  })
+interface PlayerContextValue {
+  player: CurrentPlayer | null;
+  enterRoom(room: string): void;
+  update(change: Partial<CurrentPlayer>): void;
+  leave(): void;
+}
 
-  return (
-    <PlayerContext.Provider
-      value={{
-        ...state,
-        dispatch,
-      }}
-    >
-      {children}
-    </PlayerContext.Provider>
-  )
+const PlayerContext = createContext<PlayerContextValue | null>(null);
+
+export function PlayerContextProvider({ children }: { children: React.ReactNode }) {
+  const [player, setPlayer] = useState<CurrentPlayer | null>(null);
+  const value = useMemo<PlayerContextValue>(
+    () => ({
+      player,
+      enterRoom: (room) => setPlayer({ room, points: 0 }),
+      update: (change) => setPlayer((current) => (current ? { ...current, ...change } : current)),
+      leave: () => setPlayer(null),
+    }),
+    [player]
+  );
+  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
 }
 
 export function usePlayerContext() {
-  const context : any = useContext(PlayerContext)
-
-  if (!context) {
-    throw Error("usePlayerContext must be used inside an PlayerContextProvider")
-  }
-
-  return context
+  const context = useContext(PlayerContext);
+  if (!context) throw new Error("usePlayerContext must be used inside a PlayerContextProvider");
+  return context;
 }

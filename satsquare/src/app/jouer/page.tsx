@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import useSound from "use-sound";
+import { FaBolt } from "react-icons/fa";
+import SoundToggle from "@/components/SoundToggle";
+import WalletBadge from "@/components/wallet/WalletBadge";
 import {
   BADGE_COPY,
   QUESTIONS,
@@ -12,13 +14,8 @@ import {
   settleRound,
   type Profile,
 } from "@/lib/arcade";
-import {
-  SFX_ANSWERS_MUSIC,
-  SFX_ANSWERS_SOUND,
-  SFX_BOUMP_SOUND,
-  SFX_RESULTS_SOUND,
-  SFX_SHOW_SOUND,
-} from "@/lib/sounds";
+import { audio } from "@/lib/audio";
+import { useWallet, walletStore } from "@/lib/wallet/store";
 
 const KEY = "sq-arcade-v1";
 const ROUND = 12;
@@ -40,14 +37,8 @@ export default function Play() {
   const [correct, setCorrect] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string[]>([]);
-  const [playShow] = useSound(SFX_SHOW_SOUND, { volume: 0.35 });
-  const [playPop] = useSound(SFX_BOUMP_SOUND, { volume: 0.4 });
-  const [playRight] = useSound(SFX_ANSWERS_SOUND, { volume: 0.35 });
-  const [playResults] = useSound(SFX_RESULTS_SOUND, { volume: 0.3 });
-  const [playMusic, { stop: stopMusic }] = useSound(SFX_ANSWERS_MUSIC, {
-    volume: 0.18,
-    loop: true,
-  });
+  const [reward, setReward] = useState<"paying" | "demo" | "lnbits" | "failed" | null>(null);
+  const wallet = useWallet();
 
   useEffect(() => {
     try {
@@ -73,30 +64,27 @@ export default function Play() {
       setPicked("timeout");
       setCombo(0);
       setPhase("tell");
-      playPop();
       return undefined;
     }
+    if (left <= 4) audio.play("tick");
     const timer = window.setTimeout(() => setLeft((value) => value - 1), 1000);
     return () => window.clearTimeout(timer);
-  }, [phase, left, playPop]);
+  }, [phase, left]);
 
   useEffect(() => {
+    if (phase === "lobby") audio.playTrack("lobby");
     if (phase === "ask") {
-      playMusic();
-      playShow();
-      return () => stopMusic();
+      audio.playTrack("question");
+      audio.play("show");
     }
-    stopMusic();
-    return undefined;
-  }, [phase, index, playMusic, stopMusic, playShow]);
+    if (phase === "end") audio.play("results");
+    if (phase === "tell" || phase === "end") audio.stopTrack();
+  }, [phase, index]);
+  useEffect(() => () => audio.stopTrack(), []);
 
   useEffect(() => {
-    if (phase === "tell") {
-      if (picked && picked !== "timeout" && picked === QUESTIONS[index]?.answer) playRight();
-      else playPop();
-    }
-    if (phase === "end") playResults();
-  }, [phase, picked, index, playRight, playPop, playResults]);
+    if (phase === "tell") audio.play(picked === QUESTIONS[index]?.answer ? "correct" : "wrong");
+  }, [phase, picked, index]);
 
   const question = QUESTIONS[index];
   const rank = useMemo(() => rankOf(profile.xp), [profile.xp]);
@@ -116,12 +104,23 @@ export default function Play() {
     setPhase("ask");
   };
 
+  const payReward = async (sats: number) => {
+    setReward("paying");
+    try {
+      setReward(await walletStore.rewardSolo(sats));
+      audio.play("coin");
+    } catch {
+      setReward("failed");
+    }
+  };
+
   const finish = (nextCorrect: number, nextBest: number, gained: number) => {
-    stopMusic();
     const result = settleRound({ ...profile, name: name.trim() || profile.name }, gained, nextCorrect, nextBest);
     setProfile(result.profile);
     setFresh(result.fresh);
     setPhase("end");
+    if (gained > 0) void payReward(gained);
+    else setReward(null);
   };
 
   const choose = (id: string) => {
@@ -151,17 +150,19 @@ export default function Play() {
     setPhase("ask");
   };
 
-  if (!ready) return <main className="square"><p className="sq-kicker">The square is opening…</p></main>;
+  if (!ready) return <main className="square"><p className="sq-kicker">Loading...</p></main>;
 
   return (
     <main className="square">
       <header className="sq-bar">
         <Link href="/" className="sq-mark">Sat Square</Link>
-        <p className="sq-hud">
+        <div className="sq-hud">
           <span>{rank.current.name}</span>
-          <span>combo {combo}</span>
-          <span>{score} pts</span>
-        </p>
+          <span>Combo {combo}</span>
+          <span>{score} sats</span>
+          <WalletBadge />
+          <SoundToggle />
+        </div>
       </header>
 
       {phase === "lobby" && (
@@ -172,11 +173,11 @@ export default function Play() {
               <span className="sat-orb__ring sat-orb__ring--late" />
               <strong>₿</strong>
             </div>
-            <p className="sq-kicker">Solo round · {QUESTIONS.length} questions</p>
+            <p className="sq-kicker">Solo round, {QUESTIONS.length} questions</p>
             <h1>Answer before the square closes.</h1>
             <p className="sq-lead">
-              Twelve seconds a question. A run of right answers lights the combo.
-              Points are added to your game pot.
+              Twelve seconds a question. Fast answers earn more, and a run of right answers multiplies them. Every point
+              is a sat, paid to your wallet at the end of the round.
             </p>
           </div>
           <form
@@ -186,10 +187,10 @@ export default function Play() {
               start();
             }}
           >
-            <label htmlFor="player-name">Name on the square</label>
+            <label htmlFor="player-name">Your name</label>
             <input id="player-name" value={name} maxLength={24} placeholder="For example, Lina" onChange={(event) => setName(event.target.value)} />
             <button className="sq-gold" type="submit">Start the round</button>
-            <p className="sq-note">Best combo: {profile.bestCombo}. Pot: {profile.pot} pts.</p>
+            <p className="sq-note">Best combo: {profile.bestCombo}. Earned so far: {profile.pot} sats.</p>
           </form>
         </section>
       )}
@@ -224,7 +225,7 @@ export default function Play() {
               <p>{picked && picked !== "timeout" && picked === question.answer ? "Right." : "Not quite."}</p>
               <span>{question.note}</span>
               <button type="button" className="sq-gold" onClick={next}>
-                {index + 1 === QUESTIONS.length ? "See the square" : "Next question"}
+                {index + 1 === QUESTIONS.length ? "See the result" : "Next question"}
               </button>
             </div>
           )}
@@ -235,9 +236,9 @@ export default function Play() {
         <section className="sq-end">
           <div>
             <p className="sq-kicker">Round closed</p>
-            <h1>{score} points.</h1>
+            <h1>{score} sats earned.</h1>
             <p className="sq-lead">
-              {correct}/{QUESTIONS.length} right · combo {best} · {rankOf(profile.xp).current.name}
+              {correct} of {QUESTIONS.length} right, best combo {best}, rank {rankOf(profile.xp).current.name}
             </p>
             {fresh.length > 0 && (
               <ul className="sq-badges">
@@ -246,11 +247,20 @@ export default function Play() {
             )}
           </div>
           <div className="sq-ticket">
-            <p className="sq-kicker">Game pot</p>
-            <p className="sq-rank">{profile.pot}</p>
-            <p className="sq-note">These points stay in the browser. They do not send a Lightning payment.</p>
+            <p className="sq-kicker">Your {reward === "lnbits" ? "LNbits" : "demo"} wallet</p>
+            <p className="sq-rank">
+              <FaBolt aria-hidden /> {(reward === "lnbits" || wallet.mode === "demo" ? wallet.balance : walletStore.demo.balance()).toLocaleString("en")}
+            </p>
+            <p className="sq-note" role="status">
+              {reward === null && "No right answer, no sats this time."}
+              {reward === "paying" && "Paying your sats..."}
+              {reward === "demo" && `${score} demo sats received. They are play money.`}
+              {reward === "lnbits" && `${score} sats received through LNbits.`}
+              {reward === "failed" && "LNbits could not confirm the payment. Check your wallet before you retry."}
+            </p>
             <div className="sq-actions">
               <button type="button" className="sq-gold" onClick={() => setPhase("lobby")}>Play again</button>
+              <Link className="sq-ghost" href="/lightning">Open the wallet</Link>
               <Link className="sq-ghost" href="/">Back home</Link>
             </div>
           </div>

@@ -1,73 +1,57 @@
 "use client";
 
-import { createElement, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import GameScreen from "@/components/game/GameScreen";
+import GameShell from "@/components/game/GameShell";
+import WalletBadge from "@/components/wallet/WalletBadge";
 import { usePlayerContext } from "@/context/player";
 import { useSocketContext } from "@/context/socket";
-import toast from "react-hot-toast";
-import { GAME_STATES, GAME_STATE_COMPONENTS } from "@/constants/db";
-import GameWrapper from "@/components/game/GameWrapper/page";
+import type { GameStatus } from "@/game/types";
+import { useSocketEvent } from "@/hooks/useSocketEvent";
+
+const WAITING: GameStatus = { name: "WAIT", data: { text: "Waiting for the host to start" } };
 
 export default function Game() {
   const { socket } = useSocketContext();
-  const { player, dispatch } = usePlayerContext();
+  const { player, leave } = usePlayerContext();
   const router = useRouter();
-
-  const [etat, setEtat] = useState(GAME_STATES);
-  const [isMounted, setIsMounted] = useState(false);
+  const [status, setStatus] = useState<GameStatus>(WAITING);
 
   useEffect(() => {
-    setIsMounted(true);
-  }, []);
+    if (!player?.username) router.replace("/home");
+  }, [player, router]);
 
-  useEffect(() => {
-    if (!player && isMounted) {
-      router.replace("/");
-    }
-  }, [player, router, isMounted]);
-
-  useEffect(() => {
-    const handleGameStatus = (status: any) => {
-      setEtat((prevEtat) => ({
-        ...prevEtat,
-        status: status,
-        question: {
-          ...prevEtat.question,
-          current: status.question,
-        },
-      }));
-    };
-
-    const handleGameReset = () => {
-      dispatch({ type: "LOGOUT" });
-      setEtat(GAME_STATES);
-      toast.success("Le jeu a été réinitialisé par l'hôte");
-      router.replace("/");
-    };
-
-    socket.on("game:status", handleGameStatus);
-    socket.on("game:reset", handleGameReset);
-
-    return () => {
-      socket.off("game:status", handleGameStatus);
-      socket.off("game:reset", handleGameReset);
-    };
-  }, [socket, dispatch, router]);
-
-  const handleNext = () => {
-    throw new Error("Function not implemented.");
+  const exit = (message?: string) => {
+    if (message) toast(message);
+    leave();
+    router.replace("/home");
   };
 
-  if (!isMounted) {
-    return null; // Avoid rendering on the server
-  }
+  useSocketEvent<GameStatus>("game:status", setStatus);
+  useSocketEvent("game:reset", () => exit("The host closed the room."));
+  useSocketEvent("game:kick", () => exit("The host removed you from the room."));
+  useSocketEvent("disconnect", () => exit("The connection to the game server was lost."));
 
+  if (!player?.username) return null;
   return (
-    <GameWrapper textNext="Suivant" onNext={handleNext} manager={false}>
-      {GAME_STATE_COMPONENTS[etat.status.name] &&
-        createElement(GAME_STATE_COMPONENTS[etat.status.name], {
-          data: etat.status.data,
-        })}
-    </GameWrapper>
+    <GameShell
+      code={player.room}
+      leaveLabel="Leave the game"
+      onLeave={() => {
+        socket.emit("player:leave");
+        exit();
+      }}
+      action={<WalletBadge />}
+      footer={
+        <>
+          <strong>{player.username}</strong>
+          <span>{player.points} points</span>
+        </>
+      }
+    >
+      <GameScreen key={status.name} status={status} />
+    </GameShell>
   );
 }

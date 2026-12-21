@@ -1,22 +1,24 @@
 "use client";
 
 import clsx from "clsx";
-import { useUiSound } from "@/hooks/useUiSound";
+import { audio } from "@/lib/audio";
 
-export default function Button({ children, className, onClick, ...otherProps }: any) {
-  const { click } = useUiSound();
+interface Props extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  ghost?: boolean;
+}
 
+export default function Button({ children, className, ghost, onClick, type = "button", ...rest }: Props) {
   return (
     <button
-      type="button"
-      className={clsx("ss-btn", className)}
+      type={type}
+      className={clsx("ss-btn", ghost && "ss-btn-ghost", className)}
       onClick={(event) => {
-        click();
+        audio.play("click");
         onClick?.(event);
       }}
-      {...otherProps}
+      {...rest}
     >
-      <span>{children}</span>
+      {children}
     </button>
   );
 }
