@@ -1,4 +1,4 @@
-# Sat Square — app
+# Sat Square app
 
 The Next.js code lives here: player join, host manager, admin dashboard, Lightning, API routes, socket server, and the solo practice round.
 
