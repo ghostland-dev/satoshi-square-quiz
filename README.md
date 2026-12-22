@@ -43,10 +43,12 @@ The host opens a room and shares its code. Each player, on their own computer or
 | | Live demo | Full app |
 | --- | --- | --- |
 | Where the room runs | In the browser tab of the host | On the game server |
-| How players connect | WebRTC, directly to the host | Socket.IO |
+| How players connect | WebRTC, or an encrypted relay | Socket.IO |
 | If the host closes the tab | The room closes | The room closes |
 
-The demo uses the public [PeerJS](https://peerjs.com) server to introduce the browsers to each other. The questions, names and answers then travel directly between them, so the host and the players can see each other's IP address at the network level. Some company or mobile networks block direct connections. If a player cannot reach the host, try another network or use the full app.
+The demo uses the public [PeerJS](https://peerjs.com) server to introduce the browsers to each other. The game then travels directly between them, so the host and the players can see each other's IP address at the network level.
+
+Some home, company or mobile networks block direct connections. After three seconds, the game then moves to public MQTT servers ([HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/) and [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker)). The messages are encrypted with a key that is different for each player and that these servers never receive. These are free services without any guarantee: use the full app for an important event.
 
 ## Two kinds of sats
 
