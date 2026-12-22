@@ -1,6 +1,6 @@
 # Sat Square
 
-[![CI](https://github.com/ghostland-dev/satoshi-square-quiz/actions/workflows/ci.yml/badge.svg?branch=new-features)](https://github.com/ghostland-dev/satoshi-square-quiz/actions/workflows/ci.yml)
+[![CI](https://github.com/ghostland-dev/satoshi-square-quiz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ghostland-dev/satoshi-square-quiz/actions/workflows/ci.yml)
 
 A live bitcoin quiz where the winners are paid in sats. A host opens a room, players join with a code, and the podium is paid to Lightning wallets through [LNbits](https://lnbits.com).
 
@@ -66,7 +66,7 @@ LNbits can also run with fake sats on your computer, which is the best way to te
 You need Node.js 20 or later, PostgreSQL and, for LNbits, Docker.
 
 ```bash
-git clone -b new-features https://github.com/ghostland-dev/satoshi-square-quiz.git
+git clone https://github.com/ghostland-dev/satoshi-square-quiz.git
 cd satoshi-square-quiz/satsquare
 npm install
 cp .env.exemple .env
