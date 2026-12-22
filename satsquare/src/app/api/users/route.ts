@@ -6,6 +6,8 @@ import bcrypt from "bcrypt";
 import { UserDTO } from "@/types/userDto";
 import { exclude } from "@/utils/utils";
 
+export const dynamic = "force-dynamic";
+
 const prisma = new PrismaClient();
 
 export async function POST(req: NextRequest) {

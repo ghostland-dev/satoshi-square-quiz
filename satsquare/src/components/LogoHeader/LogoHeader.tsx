@@ -1,12 +1,11 @@
-import React from 'react'
-import Image from 'next/image';
+import Image from "next/image";
+import Link from "next/link";
+import logo from "@/assets/logo-header.png";
 
-function LogoHeader() {
+export default function LogoHeader({ width = 300 }: { width?: number }) {
   return (
-    <>
-    <Image src={"/imgs/logo-header.png"} alt="alt" width={353} height={94} />
-    </>
-  )
+    <Link href="/" className="relative z-10">
+      <Image src={logo} alt="Sat Square, home" width={width} priority />
+    </Link>
+  );
 }
-
-export default LogoHeader

@@ -3,6 +3,8 @@ import prisma from "@/db/prisma";
 import bcrypt from "bcrypt";
 import { exclude } from "@/utils/utils";
 
+export const dynamic = "force-dynamic";
+
 // Utility function to handle BigInt serialization
 function handleBigInt(value: any) {
   return typeof value === "bigint" ? value.toString() : value;

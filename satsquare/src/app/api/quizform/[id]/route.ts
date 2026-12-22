@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/prisma";
 
+export const dynamic = "force-dynamic";
+
 // GET: Retrieve a specific quiz by ID with its questions and answers
 
 export async function GET(req: NextRequest) {

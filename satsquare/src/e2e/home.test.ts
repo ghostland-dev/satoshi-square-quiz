@@ -23,13 +23,13 @@ describe("Home Page", () => {
 
   it("should offer join and account actions", async () => {
     await page.goto("http://localhost:3000");
-    await page.waitForSelector("button");
+    await page.waitForSelector("a.ss-btn");
 
-    const labels = await page.$$eval("button", (buttons) =>
-      buttons.map((button) => button.textContent?.trim() || "")
+    const labels = await page.$$eval("a.ss-btn", (links) =>
+      links.map((link) => link.textContent?.trim() || "")
     );
     expect(labels.some((label) => label.includes("Join a room"))).toBe(true);
     expect(labels.some((label) => label.includes("Sign in"))).toBe(true);
-    expect(labels.some((label) => label.includes("Session manager"))).toBe(true);
+    expect(labels.some((label) => label.includes("Host a game"))).toBe(true);
   });
 });

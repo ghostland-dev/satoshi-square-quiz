@@ -1,101 +1,80 @@
 "use client";
 
-import LogoHeader from "../components/LogoHeader/LogoHeader";
-import SatoshiOrb from "@/components/SatoshiOrb";
-import { usePlayerContext } from "@/context/player";
-import { useSocketContext } from "@/context/socket";
-import { useUiSound } from "@/hooks/useUiSound";
-import { DEMO } from "@/lib/demo";
-import { useEffect } from "react";
-import toast, { Renderable, Toast, ValueFunction } from "react-hot-toast";
 import Link from "next/link";
+import LogoHeader from "@/components/LogoHeader/LogoHeader";
+import SatoshiOrb from "@/components/SatoshiOrb";
+import SoundToggle from "@/components/SoundToggle";
+import WalletBadge from "@/components/wallet/WalletBadge";
+import { audio } from "@/lib/audio";
+import { DEMO } from "@/lib/demo";
+import { STATIC_DEMO } from "@/lib/env";
 
-function Action({ href, children, external = false }: { href: string; children: string; external?: boolean }) {
-  const { click } = useUiSound();
-  const props = external
-    ? { href, target: "_blank", rel: "noreferrer" as const }
-    : { href };
+function Action({ href, children, ghost }: { href: string; children: React.ReactNode; ghost?: boolean }) {
   return (
-    <Link
-      {...props}
-      className="ss-btn"
-      onClick={() => click()}
-    >
+    <Link href={href} className={ghost ? "ss-btn ss-btn-ghost" : "ss-btn"} onClick={() => audio.play("click")}>
       {children}
     </Link>
   );
 }
 
 export default function Home() {
-  const { dispatch } = usePlayerContext();
-  const { socket } = useSocketContext();
-  const { soft } = useUiSound();
-
-  useEffect(() => {
-    soft();
-  }, [soft]);
-
-  useEffect(() => {
-    const onSuccess = (roomId: string) => {
-      dispatch({ type: "JOIN", payload: roomId });
-    };
-    socket.on("game:successRoom", onSuccess);
-    return () => {
-      socket.off("game:successRoom", onSuccess);
-    };
-  }, [dispatch, socket]);
-
-  useEffect(() => {
-    const onError = (message: Renderable | ValueFunction<Renderable, Toast>) => {
-      toast.error(message);
-    };
-    socket.on("game:errorMessage", onError);
-    return () => {
-      socket.off("game:errorMessage", onError);
-    };
-  }, [socket]);
-
   return (
-    <main className="ss-shell survey-main">
+    <main className="ss-shell">
+      <div className="home-tools">
+        <WalletBadge />
+        <SoundToggle />
+      </div>
       <div className="relative z-10 flex flex-col items-center gap-4">
         <SatoshiOrb size={92} />
         <LogoHeader />
-        <p className="ss-kicker">Bitcoin · Lightning · live quiz</p>
-        <h1 className="ss-title">One square. Live rooms and solo practice.</h1>
+        <h1 className="ss-title">The bitcoin quiz that pays in sats</h1>
         <p className="ss-lead">
-          Players join with a room code. Hosts run the session manager. Admins keep quizzes,
-          events, and rewards. Colors, button sounds, and Satoshi motion stay the same everywhere.
+          Host a live game, answer fast and climb the podium. Winners are paid to a Lightning wallet through LNbits, or in
+          demo sats while you try it.
         </p>
       </div>
 
       <div className="ss-grid-cards">
         <section className="ss-panel">
-          <p className="ss-card-title">Play</p>
-          <Action href="/home" external>Join a room</Action>
-          <Action href="/jouer" external>Solo practice</Action>
-          <Action href="/lightning" external>Lightning wallet</Action>
+          <h2 className="ss-card-title">Play</h2>
+          <Action href="/jouer">Solo round</Action>
+          <Action href="/home" ghost>
+            Join a room
+          </Action>
         </section>
-
         <section className="ss-panel">
-          <p className="ss-card-title">Account</p>
-          <Action href="/auth/signin">Sign in</Action>
-          <Action href="/auth/signup">Sign up</Action>
-          <Action href="/manager" external>Session manager</Action>
-          <div className="ss-demo">
-            Demo admin: <strong>{DEMO.email}</strong>
-            <br />
-            Password: <strong>{DEMO.password}</strong>
-          </div>
+          <h2 className="ss-card-title">Host</h2>
+          <Action href="/manager">Host a game</Action>
+          <Action href="/lightning" ghost>
+            Lightning wallet
+          </Action>
         </section>
-
-        <section className="ss-panel">
-          <p className="ss-card-title">Admin</p>
-          <p className="text-sm leading-relaxed text-[var(--ss-muted)] text-center">
-            Users, quizzes, events, associations, rankings, and rewards after you sign in.
-            Host password for tests: <strong className="font-mono text-[var(--ss-ink)]">{DEMO.managerPassword}</strong>
-          </p>
-          <Action href="/dashboard">Admin dashboard</Action>
-        </section>
+        {STATIC_DEMO ? (
+          <section className="ss-panel">
+            <h2 className="ss-card-title">About this demo</h2>
+            <p className="ss-hint">
+              Rooms work between computers and phones: share the code to invite players. Accounts and the admin dashboard
+              need the full app.
+            </p>
+            <a className="ss-btn ss-btn-ghost" href="https://github.com/ghostland-dev/satoshi-square-quiz">
+              Source and documentation
+            </a>
+          </section>
+        ) : (
+          <section className="ss-panel">
+            <h2 className="ss-card-title">Account</h2>
+            <Action href="/auth/signin">Sign in</Action>
+            <Action href="/auth/signup" ghost>
+              Sign up
+            </Action>
+            <Action href="/dashboard" ghost>
+              Admin dashboard
+            </Action>
+            <p className="ss-hint">
+              Local demo account: {DEMO.email}, password {DEMO.password}
+            </p>
+          </section>
+        )}
       </div>
     </main>
   );

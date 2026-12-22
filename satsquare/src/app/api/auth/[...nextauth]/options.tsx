@@ -4,6 +4,10 @@ import bcrypt from "bcrypt";
 import prisma from "@/db/prisma";
 import { DEMO } from "@/lib/demo";
 
+/** The demo password is public, so a production server only accepts it when told to. */
+const demoLoginAllowed = () =>
+  process.env.NODE_ENV !== "production" || process.env.ALLOW_DEMO_LOGIN === "1";
+
 async function ensureDemoUser() {
   const existing = await prisma.utilisateur.findFirst({
     where: { email: DEMO.email },
@@ -43,6 +47,8 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.password || !credentials?.email) {
           return null;
         }
+
+        if (credentials.email === DEMO.email && !demoLoginAllowed()) return null;
 
         if (
           credentials.email === DEMO.email &&
