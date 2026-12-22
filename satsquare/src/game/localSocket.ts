@@ -121,7 +121,7 @@ export class LocalGameSocket implements GameSocket {
             "game:errorMessage",
             reason === "no-room"
               ? "No open room has this code. Check it with the host."
-              : "The host could not be reached. Check both connections, or try another network."
+              : "This room does not answer. Check the code, and ask the host to keep the room open on screen."
           );
         } else if (this.finished) {
           // The final screen stays, but nobody is left to pay the prize.
