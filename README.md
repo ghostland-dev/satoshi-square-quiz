@@ -113,10 +113,6 @@ The game engine does not depend on sockets, the database or LNbits. The game ser
 - A room lives in the memory of the game server, or of the host tab on the demo. It closes when that server or tab stops.
 - A player who loses the connection during a game cannot come back to it.
 
-## Credits
-
-The live game started from [Rahoot](https://github.com/Ralex91/Rahoot) by Ralex91, now named Razzia, under the MIT license. The recorded sounds come from it. The notice is in [docs/third-party.md](docs/third-party.md).
-
 ## Author
 
 **Ismail Mouyahada**
