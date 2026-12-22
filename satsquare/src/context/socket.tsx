@@ -5,6 +5,7 @@ import { io } from "socket.io-client";
 import { LocalGameSocket } from "@/game/localSocket";
 import type { GameSocket } from "@/game/types";
 import { STATIC_DEMO } from "@/lib/env";
+import { socketUrl } from "@/lib/socketUrl";
 
 const SocketContext = createContext<GameSocket | null>(null);
 
@@ -15,7 +16,7 @@ function connect(): GameSocket {
   if (typeof window === "undefined") return idleSocket;
   shared ??= STATIC_DEMO
     ? new LocalGameSocket()
-    : io(process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5157", {
+    : io(socketUrl(process.env.NEXT_PUBLIC_SOCKET_URL, window.location), {
         path: "/ws/",
         transports: ["websocket"],
       });

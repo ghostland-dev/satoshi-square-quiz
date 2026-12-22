@@ -33,6 +33,8 @@ export interface RoomInfo {
   questions: number;
   prizeSats: number;
   simulated: boolean;
+  /** True when players on other machines can use the code. */
+  remote: boolean;
 }
 
 export interface FinalScore {
@@ -59,6 +61,11 @@ export interface GameStatus<T = any> {
 export interface GameDependencies {
   listQuizzes(): Promise<QuizSummary[]>;
   loadQuiz(id: number): Promise<LoadedQuiz | null>;
+  /**
+   * Makes a code reachable from other machines. "taken" asks for another code,
+   * "offline" keeps the room on this machine. Not needed on a server.
+   */
+  publishRoom?(code: string): Promise<"online" | "taken" | "offline">;
   /** Sends an event to one connected client. */
   send(clientId: string, event: string, data?: unknown): void;
   /**

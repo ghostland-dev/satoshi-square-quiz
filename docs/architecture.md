@@ -8,7 +8,8 @@ flowchart LR
     B --> D[LNbits]
   end
   subgraph demo [Static demo]
-    E[Next.js pages] -- BroadcastChannel --> F[LocalGameSocket in the host tab]
+    E[Tabs of the same browser] -- BroadcastChannel --> F[LocalGameSocket in the host tab]
+    I[Other computers and phones] -- WebRTC --> F
     F --> G[Demo wallet or LNbits]
   end
   B --> H[GameEngine]
@@ -23,6 +24,7 @@ All paths are in `satsquare/`.
 | --- | --- |
 | `src/game/engine.ts` | Rooms, rounds, scores, practice players and prizes |
 | `src/game/localSocket.ts` | Runs the engine in the host's tab for the static demo |
+| `src/game/remote.ts` | WebRTC links between the host and players on other machines |
 | `src/game/quizzes.ts` | Quizzes of the demo. The first one is also seeded |
 | `src/components/game` | Screens of the host and the players |
 | `src/components/admin` | Layout, tables and forms shared by the administration pages |
@@ -57,6 +59,12 @@ A right answer is worth 1000 points at once and 500 at the last second. A streak
 
 ## The static demo
 
-`npm run build:pages` copies the pages that work without a server, sets `NEXT_PUBLIC_STATIC_DEMO=1` and exports them. In this mode the interface uses `LocalGameSocket`, which has the same methods as a Socket.IO client. The tab of the host runs the engine and talks to the player tabs through a `BroadcastChannel`.
+`npm run build:pages` copies the pages that work without a server, sets `NEXT_PUBLIC_STATIC_DEMO=1` and exports them. In this mode the interface uses `LocalGameSocket`, which has the same methods as a Socket.IO client. The tab of the host runs the engine and talks to the player tabs of the same browser through a `BroadcastChannel`.
+
+Players on other machines use WebRTC. When a room opens, the host registers the address `sat-square-quiz-<code>` on the public PeerJS server. If the code is already used by another room, the engine picks a new one. A player who enters the code first looks for a host in the same browser, then connects to that address. The PeerJS server only introduces the two browsers.
+
+The host accepts only player events from a remote connection and names each client itself, so a player can neither control the room nor speak for someone else. Players ping the host every two seconds and leave the room after several rounds without an answer.
+
+If the PeerJS server cannot be reached, the room still opens for the tabs of the same browser and the lobby says so.
 
 The published site is the content of `.pages/out`, on the `gh-pages` branch.

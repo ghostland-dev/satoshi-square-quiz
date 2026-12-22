@@ -10,6 +10,7 @@ import SatoshiOrb from "@/components/SatoshiOrb";
 import { usePlayerContext } from "@/context/player";
 import { useSocketContext } from "@/context/socket";
 import { useSocketEvent } from "@/hooks/useSocketEvent";
+import { readRoomCode } from "@/game/roomCode";
 import { STATIC_DEMO } from "@/lib/env";
 
 export default function JoinRoom() {
@@ -18,28 +19,46 @@ export default function JoinRoom() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
+  const [searching, setSearching] = useState(false);
+
+  const findRoom = (room: string) => {
+    setSearching(true);
+    socket.emit("player:checkRoom", room);
+  };
 
   useEffect(() => {
     // A name left from an earlier game would point to a room that is gone.
     leave();
-    const invited = new URLSearchParams(window.location.search).get("code");
+    const invited = readRoomCode(new URLSearchParams(window.location.search).get("code") ?? "");
     if (!invited) return;
     setCode(invited);
-    socket.emit("player:checkRoom", invited);
+    findRoom(invited);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useSocketEvent<string>("game:successRoom", enterRoom);
+  useSocketEvent<string>("game:successRoom", (room) => {
+    setSearching(false);
+    enterRoom(room);
+  });
   useSocketEvent<{ username: string }>("game:successJoin", ({ username }) => {
     update({ username });
     router.replace("/game");
   });
-  useSocketEvent<string>("game:errorMessage", (message) => toast.error(message));
+  useSocketEvent<string>("game:errorMessage", (message) => {
+    setSearching(false);
+    toast.error(message);
+  });
+  useSocketEvent("disconnect", () => {
+    setSearching(false);
+    if (!player) return;
+    leave();
+    toast.error("The connection to the room was lost.");
+  });
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (player) socket.emit("player:join", { username: name, room: player.room });
-    else socket.emit("player:checkRoom", code);
+    else findRoom(code);
   };
 
   return (
@@ -69,18 +88,19 @@ export default function JoinRoom() {
               className="ss-input ss-input-code"
               inputMode="numeric"
               autoComplete="off"
-              maxLength={6}
               placeholder="000000"
               value={code}
-              onChange={(event) => setCode(event.target.value)}
+              onChange={(event) => setCode(readRoomCode(event.target.value))}
             />
           </label>
         )}
-        <Button type="submit">{player ? "Enter the room" : "Join"}</Button>
+        <Button type="submit" disabled={!player && (searching || code.length < 6)}>
+          {player ? "Enter the room" : searching ? "Looking for the room..." : "Join"}
+        </Button>
         <p className="ss-hint">
           {STATIC_DEMO
-            ? "Host a game in another tab of this browser, then type its code here."
-            : "The host shows the code on the shared screen."}
+            ? "Paste the code sent by the host. The room can be on another computer or phone."
+            : "Paste the code sent by the host, or read it on the shared screen."}
         </p>
         <Link href="/" className="ss-btn ss-btn-ghost">
           Back home

@@ -10,7 +10,8 @@ A live bitcoin quiz where the winners are paid in sats. A host opens a room, pla
 
 ## Features
 
-- **Live games.** Room codes, up to 100 players, a timer, points for speed and streaks, a leaderboard and an animated podium.
+- **Rooms across devices.** Copy the room code or the invite link, and players join from any computer or phone.
+- **Live games.** A six-digit code per room, up to 100 players, a timer, points for speed and streaks, a leaderboard and an animated podium.
 - **Solo rounds.** Eight questions, combos, ranks and badges. Every point earns one sat.
 - **Lightning prizes.** The host sets a pot, shared 50, 30 and 20 percent between the first three. Each winner claims their part once.
 - **Wallet.** Balance, invoices with a QR code, payments and history. It starts in demo mode and connects to any LNbits server.
@@ -27,11 +28,25 @@ A live bitcoin quiz where the winners are paid in sats. A host opens a room, pla
 ## Try it in two minutes
 
 1. Open the [demo](https://ghostland-dev.github.io/satoshi-square-quiz/) and choose **Host a game**, then **Open the room**.
-2. Add a few practice players, then choose **Open a player tab** and enter a name.
-3. Go back to the host tab and start the game. Keep both windows side by side.
+2. Choose **Copy the code** and send it to your players. To try alone, add a few practice players and choose **Open a player tab**.
+3. Start the game once everyone is in the lobby. Keep the host tab visible.
 4. Finish in the first three and claim your prize. The sats appear in the **Lightning wallet**.
 
-The demo has no server, so a room only connects tabs of the same browser. Playing from several devices needs the full app.
+## Play from several machines
+
+The host opens a room and shares its code. Each player, on their own computer or phone:
+
+1. Opens the same site and chooses **Join a room**.
+2. Pastes the code. The invite link and the QR code of the lobby skip this step.
+3. Enters a name and waits for the host to start.
+
+| | Live demo | Full app |
+| --- | --- | --- |
+| Where the room runs | In the browser tab of the host | On the game server |
+| How players connect | WebRTC, directly to the host | Socket.IO |
+| If the host closes the tab | The room closes | The room closes |
+
+The demo uses the public [PeerJS](https://peerjs.com) server to introduce the browsers to each other. The questions, names and answers then travel directly between them, so the host and the players can see each other's IP address at the network level. Some company or mobile networks block direct connections. If a player cannot reach the host, try another network or use the full app.
 
 ## Two kinds of sats
 
@@ -67,6 +82,12 @@ npm run all-dev
 
 The app opens on `http://localhost:3000`. The seeded quiz is **Bitcoin basics**, with the host password `host-demo`. The local admin account is `admin@satsquare.test` with the password `SatSquareDemo1!`. A production server refuses this account unless `ALLOW_DEMO_LOGIN=1` is set.
 
+### Invite other devices to your own server
+
+On the same network, open the app with the address of your computer instead of `localhost`, for example `http://192.168.1.20:3000`, then host a game. The invite link and the QR code use that address. Ports 3000 and 5157 must be open in the firewall.
+
+On the internet, set `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_SOCKET_URL` to your public addresses before `npm run build`.
+
 | Command | Role |
 | --- | --- |
 | `npm run all-dev` | Next.js and the game server together |
@@ -78,7 +99,8 @@ The app opens on `http://localhost:3000`. The seeded quiz is **Bitcoin basics**,
 ## How it is built
 
 - [Next.js 14](https://nextjs.org), React and Tailwind CSS for the interface
-- Socket.IO for the live rooms, PostgreSQL with Prisma for the data, NextAuth for accounts
+- Socket.IO for the live rooms, WebRTC through PeerJS for the rooms of the static demo
+- PostgreSQL with Prisma for the data, NextAuth for accounts
 - LNbits for the wallets
 - Web Audio for the sounds
 
@@ -88,7 +110,8 @@ The game engine does not depend on sockets, the database or LNbits. The game ser
 
 - The demo stores its sats in your browser. Clearing the site data removes them.
 - Solo scores are computed in the browser, so solo rewards never use the prize wallet of the server.
-- A room lives in the memory of the game server and closes if the server restarts.
+- A room lives in the memory of the game server, or of the host tab on the demo. It closes when that server or tab stops.
+- A player who loses the connection during a game cannot come back to it.
 
 ## Credits
 

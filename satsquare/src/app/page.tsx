@@ -53,8 +53,8 @@ export default function Home() {
           <section className="ss-panel">
             <h2 className="ss-card-title">About this demo</h2>
             <p className="ss-hint">
-              Everything here runs in your browser. Accounts, the admin dashboard and rooms across devices need the full
-              app.
+              Rooms work between computers and phones: share the code to invite players. Accounts and the admin dashboard
+              need the full app.
             </p>
             <a className="ss-btn ss-btn-ghost" href="https://github.com/ghostland-dev/satoshi-square-quiz">
               Source and documentation

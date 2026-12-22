@@ -89,6 +89,17 @@ describe("rooms", () => {
     expect(last("host", "manager:roomCreated")).toBeUndefined();
   });
 
+  it("asks for another code when one is taken, and says if the room is offline", async () => {
+    const publishRoom = jest.fn().mockResolvedValueOnce("taken").mockResolvedValueOnce("online").mockResolvedValue("offline");
+    const { open, last } = setup({ publishRoom });
+    const code = await open();
+    expect(publishRoom).toHaveBeenCalledTimes(2);
+    expect(publishRoom).toHaveBeenLastCalledWith(code);
+    expect(last("host", "manager:roomCreated").remote).toBe(true);
+    await open();
+    expect(last("host", "manager:roomCreated").remote).toBe(false);
+  });
+
   it("keeps two rooms apart", async () => {
     const { engine, last, join } = setup();
     for (const host of ["h1", "h2"]) {

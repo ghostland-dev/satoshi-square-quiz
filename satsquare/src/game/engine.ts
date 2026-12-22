@@ -6,6 +6,7 @@ import type { FinalScore, GameDependencies, GameStatus, LoadedQuiz, PublicPlayer
 const START_SECONDS = 3;
 const PREPARE_SECONDS = 2;
 const MAX_PLAYERS = 100;
+const MAX_CODE_TRIES = 5;
 const BOT_NAMES = ["Hal", "Ada", "Nick", "Wei", "Grace", "Adam", "Marta", "Joan"];
 
 interface Player extends PublicPlayer {
@@ -114,8 +115,18 @@ export class GameEngine {
     }
 
     this.closeRoom(this.hosts.get(clientId));
+    let code = this.newCode();
+    let remote = true;
+    if (this.deps.publishRoom) {
+      let outcome = await this.deps.publishRoom(code);
+      for (let tries = 1; outcome === "taken" && tries < MAX_CODE_TRIES; tries++) {
+        code = this.newCode();
+        outcome = await this.deps.publishRoom(code);
+      }
+      remote = outcome === "online";
+    }
     const room: Room = {
-      code: this.newCode(),
+      code,
       hostId: clientId,
       quiz,
       prizeSats,
@@ -137,6 +148,7 @@ export class GameEngine {
       questions: quiz.questions.length,
       prizeSats,
       simulated: this.deps.simulatedPrizes(),
+      remote,
     });
   }
 
